@@ -241,7 +241,7 @@ function companionChoices(p){
  if(!companionMode(r,p.id,'follow'))return
  const box=add('<div class="grid social"></div>')
  if(!active||S.companion.mode!=='follow')btn(p.id==='dog'?'Ask the dog to follow':'Walk with me',()=>requestCompany(person,'follow'),'',false,box)
- if(p.id!=='dog'&&(!active||S.companion.mode!=='hand'))btn('Hold hands',()=>requestCompany(person,'hand'),companionMode(r,p.id,'hand')?'':'Trust 8 required',!companionMode(r,p.id,'hand'),box)
+ if(p.id!=='dog'&&companionMode(r,p.id,'hand')&&(!active||S.companion.mode!=='hand'))btn('Hold hands',()=>requestCompany(person,'hand'),'',false,box)
  friends.more(person,box)
  if(active)btn('Part ways',()=>{companions.dismiss();close();toast('Parted ways.')},'',false,box)
 }
@@ -1707,13 +1707,18 @@ function tick(t){
   if(++fps%10==0)hud()
  }
  G.hero.bob=0;G.hero.seated=S.seat?.id||null;G.hero.seatMate=S.seat?.guest&&S.seat.guest===companions.id?companions.active.a:null;G.hero.hideSilhouette=!!S.seat;G.frame(S.x,S.z,S.yaw,S.pitch,S.zoom,t/1000,darkness(),life.weather())
+ const markers=[]
  for(let p of points){
   if(p.hidden||p.deck!=!!S.ship||S.seat){p.pin.hidden=true;continue}
   let pos=G.project(p.x,0,p.z),d=distance(p),unit=G.project(p.x+cos(S.yaw),0,p.z-sin(S.yaw))[0]-pos[0]
   p.pin.hidden=d>(p.kind?8.2:5.6)||Math.abs(pos[0]-innerWidth/2)<unit*.65&&pos[1]-unit*(p.kind?2:.9)>innerHeight/2-unit*.8&&pos[1]-unit*(p.kind?2:.9)<innerHeight/2+unit
   if(p.pin.hidden)continue
   if(p.id=='officer'&&has('signal')&&p.tag=='quest'){p.pin.replaceChildren(icon('talk'));p.tag='talk'}
-  p.pin.style.left=pos[0]+'px';p.pin.style.top=pos[1]-(p.kind?p.a.sz+.04:1.35)*unit+'px'
+  const x=pos[0],base=pos[1]-(p.kind?p.a.sz+.04:1.35)*unit
+  let y=base
+  while(markers.some(m=>Math.abs(x-m.x)<34&&Math.abs(y-m.y)<34))y+=base<100?34:-34
+  markers.push({x,y})
+  p.pin.style.left=x+'px';p.pin.style.top=y+'px'
  }
  $('loading').hidden=true;requestAnimationFrame(tick)
 }

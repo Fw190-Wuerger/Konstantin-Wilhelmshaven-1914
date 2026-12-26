@@ -234,11 +234,11 @@ export function shoreLife(api){
   btn(L('这次就不去了，谢谢。','Not today, thank you.'),()=>{s.lastOuting=s.day;save();faces.line(p,asLine(['Heute lieber nicht. Danke.','Not today, thank you.']),true);btn('Continue',close)})
   btn(L('好，一起去。','Yes, let’s go.'),()=>{s.lastOuting=s.day;save();api.outing(p,target)},get(target).name)
  }
- function reception(p){
+ function reception(p,answered=false){
   const q=service(state()),visiting=shoreGuest(state(),p.id)
   const place=visiting?'WILHELMSHAVEN · VISITING':p.deck?q.ship.toUpperCase():q.port.toUpperCase()
   if(p.id==='officer'&&due(state())&&state().time>=540&&state().time<1170)return api.june({...p,room:place})
-  const detail=p.id==='officer'&&gesture(state(),life.weatherKey())
+  const detail=p.id==='officer'&&gesture(state(),life.weatherKey(),answered)
   if(detail){
    show(named(p.id),'talk');add('<p>'+detail+'</p>');save()
    btn(L('留一会儿','Stay a moment'),()=>{relation(p.id,'quiet',3,'A quiet moment.');close()})
@@ -258,28 +258,34 @@ export function shoreLife(api){
  }
  // The caller actually walks the same navigation grid, then waits nearby.
  const hail=document.getElementById('caller')
- let elapsed=0,next=38,caller=null,timeout=0,repath=0
- function cancel(){if(caller)roam.release(caller.id);caller=null;hail.hidden=true;elapsed=0;next=62+Math.random()*59}
+ let elapsed=0,next=38,caller=null,callDay,shown=false,ordinary=false,timeout=0,repath=0
+ function cancel(){if(caller)roam.release(caller.id);caller=null;shown=false;hail.hidden=true;hail.onclick=null;elapsed=0;next=62+Math.random()*59}
  function tick(dt,indoors,free,party){
   const s=state()
   if(indoors||party||s.onWatch||!free||s.seat||s.time<420||s.time>1290){if(caller)cancel();return}
+  if(caller&&(callDay!==s.day||(!shown&&ordinary&&!mayOffer(s))))return cancel()
   if(!caller){
    const special=/01-21$|12-2[45]$/.test(service(s).d)
    const priority=due(s)&&s.time>=540&&s.time<1170&&!get('officer')?.hidden&&get('officer')?.deck===!!s.ship
-   if(!priority&&!special&&(!mayOffer(s,3)||(Math.imul(s.day,2246822519)>>>16)%3!==1))return
+   if(!priority&&!special&&(!mayOffer(s)||(Math.imul(s.day,2246822519)>>>16)%3!==1))return
    elapsed+=dt;if(elapsed<(priority?4:(special&&s.lastHail!==s.day?7:next)))return
    if((s.lastHail===s.day||s.incidents?.['hail'+s.day]!=null)&&!priority)return
    const choices=officerIDs.map(get).filter(p=>!p.hidden&&p.deck===!!s.ship&&known(p.id)&&available(s,p.id))
    if(!choices.length){elapsed=0;next=19;return}
    caller=priority?get('officer'):choices.sort((a,b)=>life.data().relations[b.id].familiar-life.data().relations[a.id].familiar)[special?0:Math.floor(Math.random()*choices.length)]
+   callDay=s.day;ordinary=!special&&!priority
    repath=0;timeout=48
   }
   timeout-=dt
   if(timeout<=0||caller.hidden||caller.deck!==!!s.ship||!available(s,caller.id))return cancel()
   const distance=Math.hypot(caller.x-s.x,caller.z-s.z)
   if(distance<=1.85){
+   if(!shown){
+    shown=true
+    if(!due(s)){mark(s,'hail'+s.day);save()}
+   }
    hail.hidden=false;hail.textContent=named(caller.id)+L(' · 回应',' · Answer')
-   hail.onclick=()=>{const p=caller;s.lastHail=s.day;cancel();if(p){reception(p);mark(s,'hail'+s.day);save()}}
+   hail.onclick=()=>{if(!caller||callDay!==s.day)return cancel();const p=caller;s.lastHail=s.day;cancel();if(p){reception(p,ordinary);mark(s,'hail'+s.day);save()}}
   }else{
    hail.hidden=true;repath-=dt
    if(repath<=0){if(!roam.approach(caller.id,s.x,s.z))return cancel();repath=2}

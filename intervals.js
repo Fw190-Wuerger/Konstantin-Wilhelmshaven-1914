@@ -1,8 +1,14 @@
 import {service} from './service.js'
 import {tr,L} from './journal.js'
 // Ordinary incidental details share a calendar ledger. No replay of missed days.
-export function mayOffer(s,days=4){
- return !Object.values(s.incidents||{}).some(d=>Math.abs(s.day-d)<days)
+// Stable per game date, so polling, reopening and loading cannot reroll.
+export function mayOffer(s){
+ let x=Math.imul(s.day,0x9e3779b1)
+ x=Math.imul(x^(x>>>16),0x85ebca6b)
+ if((x>>>16)%6!==0||s.life?.pending?.day===s.day||due(s))return false
+ const recent=d=>Number.isFinite(d)&&Math.abs(s.day-d)<6
+ return !recent(s.lastHail)&&!Object.values(s.incidents||{}).some(recent)&&
+  !Object.values(s.life?.stories||{}).some(recent)
 }
 export function mark(s,key){(s.incidents??={})[key]=s.day}
 export function due(s){
@@ -81,8 +87,8 @@ const care=[
  ['book','Zwischen den Seiten liegt ein sauber gefalteter Papierstreifen.','他把纸条折得很窄，夹在我刚才读到的地方。','He folds a narrow strip of paper and marks the page I was reading.'],
  ['late','Er stellt eine zweite Tasse hin. Meine ist bis zum Rand voll.','他又搁下一杯。给我的那杯倒得满满的。','He sets down a second cup. Mine is full to the brim.']
 ]
-export function gesture(s,w){
- if(s.experienced?.juneTalk||!mayOffer(s)||s.life?.relations?.officer?.familiar<15)return
+export function gesture(s,w,answered=false){
+ if(s.experienced?.juneTalk||(!answered&&!mayOffer(s))||(s.life?.relations?.officer?.familiar??0)<15)return
  const i=care.findIndex(([k],i)=>s.incidents?.['care'+i]==null&&[w==='rain',s.energy<50&&s.ship,s.impressions?.[s.day]?.read,s.time>=980][i])
  if(i<0)return
  mark(s,'care'+i)

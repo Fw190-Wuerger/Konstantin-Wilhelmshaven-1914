@@ -1,3 +1,4 @@
+import {mayOffer,mark} from './intervals.js'
 import {career} from './laufbahn.js'
 import {credit} from './dates.js'
 import {L} from './journal.js'
@@ -177,10 +178,12 @@ export function harborLife({state,save,show,btn,add,close,journal,clock,money,ad
   if(l.pending&&(l.pending.day!==s.day||!records.some(e=>e.id===l.pending.id)))l.pending=null
   if(!eligible||l.pending||now-lastRoll<12000||current-l.lastStory<12)return
   lastRoll=now
+  if(!mayOffer(s))return
   const available=records.filter(e=>e.need(s,weatherKey(),l)&&!s.done.includes('cg:'+e.id)&&l.stories[e.id]===undefined)
   if(!available.length)return
   // Clock and player position determine the available stories, not blind modal interruptions.
   const e=available[Math.floor(random(current+Math.floor(now/12000)*17)*available.length)]
+  mark(s,"moment"+s.day)
   l.pending={id:e.id,day:s.day};save()
  }
  function pending(){const l=data();if(l.pending&&l.pending.day!==state().day)l.pending=null;return l.pending?records.find(e=>e.id===l.pending.id):null}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Wilhelmshaven · Konstantin’s Shore Leave 1914–1919</title><meta name="description" content="Walk the quays, explore four German ships, and follow Konstantin’s fictional service from 1914 to 1919."><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="stationery.css"><link rel="stylesheet" href="collage.css"><link rel="icon" href="data:,"><link rel="stylesheet" href="personal.css"><link rel="stylesheet" href="almanac.css"><link rel="stylesheet" href="paper.css"></head>
+<body>
+<canvas id="world" aria-label="3D harbour walk"></canvas><canvas id="atmosphere" aria-hidden="true" hidden></canvas><div id="vignette"></div>
+<div id="dawn" aria-live="polite"></div><div id="marks"></div>
+<div id="hud">
+<button id="panel" class="frame" data-ui="stats" aria-label="Character stats">
+<span id="portrait"></span><span class="stats"><strong>Konstantin</strong>
+<span class="stat" title="Mood"><i data-icon="heart"></i><span class="meter"><span id="mood"></span></span><b id="heart"></b></span>
+<span class="stat" title="Energy"><i data-icon="bolt"></i><span class="meter"><span id="energy"></span></span><b id="power"></b></span>
+</span></button>
+<div id="place" class="frame"><i aria-hidden="true"></i><div><span id="area">Wilhelmshaven</span><small>GROSSER HAFEN</small></div></div>
+<div id="clock"></div>
+<div id="hints"><div><kbd>WASD</kbd> Move</div><div><kbd>Shift</kbd> Run</div><div><kbd>E</kbd> Interact</div><div><kbd>Q</kbd><kbd>R</kbd> Rotate</div></div>
+<button id="taskSlip" class="frame" hidden></button><div id="orders" hidden></div><button id="caller" class="frame" hidden></button><button id="momentButton" class="frame" hidden>New harbour moment</button><div id="tools"></div><button id="action" class="frame" hidden></button><div id="toast" role="status"></div>
+<div id="stick"><span></span></div>
+</div>
+<dialog id="modal" class="frame"><div id="inside"></div></dialog>
+<div id="loading">Wilhelmshaven · 1914</div>
+<script>window.addEventListener('error',e=>{let el=document.querySelector('#loading');el.hidden=false;el.textContent=e.message.includes('WebGL')?'Please enable WebGL and hardware acceleration, then reload.':e.message+' '+e.lineno})</script>
+<script type="module" src="game.js"></script>
+</body></html>

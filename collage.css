@@ -1,0 +1,11 @@
+#dawn{top:clamp(104px,26%,220px);width:min(96vw,490px);border:none;box-shadow:none;background:none;padding:0;text-shadow:none}
+#dawn::before{display:none}
+.dayLeaf{position:relative;width:100%;aspect-ratio:440/118;container-type:inline-size;filter:drop-shadow(0 3px 4px #2419156b);isolation:isolate}
+.dayLeaf>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dayLeaf>svg g>g{filter:drop-shadow(1px 2px 1px #5836185e)}
+.dayLeaf>div{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:1.1cqw;text-align:center;flex-direction:column;font-family:Georgia,'Songti SC',serif;line-height:1.1;color:#422d24;white-space:nowrap}
+.dayLeaf>div>span{font:600 2.58cqw/1.2 Georgia,serif;font-variant:small-caps;color:#7b3826;letter-spacing:.16em;text-transform:uppercase}
+.dayLeaf>div>strong{font:500 5.3cqw/1.18 Georgia,'Songti SC','STSong',serif}
+#modal .dayLeaf>div>small,.dayLeaf>div>small{font:600 3.12cqw/1.12 Georgia,'Songti SC',serif;letter-spacing:.12em;color:#53402d}
+@media(max-height:450px){#dawn{width:min(76vw,360px);top:29%}}
+#modal .dayLeaf{margin:.45em auto;max-width:490px;text-shadow:none}

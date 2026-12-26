@@ -1,0 +1,46 @@
+#modal .editions{font:16px/1.55 Georgia,"Songti SC",serif;color:#f4ecda}
+#modal .editions>p{color:#c5d4d7;font-size:14px;margin:0 0 14px}
+.editions details{border-top:1px solid #af9a715e}
+.editions summary{padding:12px 6px;cursor:pointer;color:#ead1a0;font:bold 18px Georgia,serif}
+.editions summary:hover,.editions details[open] summary{background:#f1d5a311}
+.editions time{float:right;color:#d1d9db;font:14px/22px Georgia,serif;font-variant-numeric:tabular-nums}
+.editions section{display:grid;grid-template-columns:5.4em 1fr;padding:10px 4px;gap:6px}
+.editions b{color:#dfc296;font-size:14px;padding-top:2px}
+#modal .editions section p{margin:0;color:inherit;font:inherit}
+#hud #place{gap:9px;padding:5px 12px;border:0;border-radius:0;background:linear-gradient(90deg,transparent,#101f2eda 14%,#101f2ed6 82%,transparent);box-shadow:none;text-shadow:0 2px 2px #081522;color:#fff6de}
+#hud #place i{height:36px;width:40px;flex:none;color:#f1d499;filter:drop-shadow(0 1px 1px #0d1925)}
+#hud #place[data-etching=ship] i{width:58px}
+#hud #place svg{display:block;width:100%;height:100%}
+#hud #place #area{color:#e2d0ae;letter-spacing:.08em}
+#hud #place #town{font:600 17px/1.2 Georgia,"Songti SC",serif;white-space:nowrap}
+#hud #taskSlip{background:#f8efd7;color:#363b38;box-shadow:0 2px #b8a884,0 4px #40393066;border:1px solid #b6a17b;border-left:5px solid #933f32;border-radius:0 3px 3px 0;padding:5px 11px 5px 8px;gap:8px;text-shadow:none}
+#hud #orders{gap:1px;max-width:min(306px,88vw);margin-top:43px}
+#hud #orders button{margin:0;background:linear-gradient(90deg,transparent 54px,#9c927a52 54px 55px,transparent 55px),#fbf4df;min-height:36px;border-left:4px solid transparent;box-shadow:0 1px #b4b3a4;color:#303836;text-decoration:none;text-align:left}
+#orders time{color:#78382e;min-width:41px}
+#orders em{color:#406452;font:13px monospace;margin-left:auto}
+#orders em+b{margin-left:0;color:#406452}
+#orders b{flex:none}
+#modal.orders{border:3px solid #392821;background:#684638;padding:10px 10px 13px 12px;border-radius:0;box-shadow:inset 0 0 0 2px #905e40,inset 0 0 0 4px #53382d,inset 0 0 0 5px #bd9059,0 4px #281d19,4px 8px #10121560}
+#modal.orders #inside{position:relative;isolation:isolate;padding:20px 18px 18px 43px;background:linear-gradient(90deg,transparent 34px,#ae50474d 34px 35px,transparent 35px),repeating-linear-gradient(transparent 0 27px,#78959e19 27px 28px),linear-gradient(90deg,#c6af89 4px,#dfcea9 4px 8px,#ecdfbf 8px 14px,#faf3db 14px);box-shadow:0 2px #a28b70,0 4px #f2e6c8,0 6px #ab926e}
+#modal.orders #inside:before{content:"";position:absolute;inset:0 auto 0 -8px;width:39px;background:url('rings.svg') 0 0/36px 68px repeat-y;pointer-events:none}
+#modal.orders #inside:after{content:"";position:absolute;top:0;right:65px;width:18px;height:46px;background:linear-gradient(90deg,#622824 2px,#b6503a 2px 4px,#8e332b 4px 14px,#c26445 14px 16px,#622824 16px);clip-path:polygon(0 0,100% 0,100% 100%,14px 100%,14px 95%,11px 95%,11px 90%,7px 90%,7px 95%,4px 95%,4px 100%,0 100%);pointer-events:none}
+#modal.orders .diarySheet{border:0;padding:0;color:#233740}
+#modal.orders #inside header{border-bottom:3px double #95764c;padding-right:0}
+#modal.orders #inside h2{font:700 22px/1.25 Georgia,"Songti SC",serif;letter-spacing:.05em;color:#283d42}
+#modal.orders .diarySheet article{border-top:2px dotted #b5a584}
+#modal.orders .diarySheet time{color:#834838;font:700 15px/1.3 monospace}
+#modal.orders .diarySheet article:before{border:2px solid #877258;background:#fff9e9;box-shadow:inset 2px 2px #deceb0;box-sizing:border-box;top:15px}
+#modal.orders .diarySheet article.complete:before{content:"";border-color:#36574f;background:#36574f url("plan-tick.svg") center/12px 12px no-repeat;box-shadow:none}
+#modal.orders .diaryTitle{color:#803d32;font:bold 16px/1.4 Georgia,serif}
+#modal.orders article{border-color:#a998766b}
+#modal.orders .diaryActions .choice{background:#eae1ca;border:1px solid #a38d68;box-shadow:0 2px #9b825a;border-radius:0;padding:7px 9px;color:#423a2a;justify-content:center;font-size:14px}
+#modal.orders .diaryActions .choice:first-child{color:#fffaec;background:#334d53;box-shadow:0 2px #172d33;border-color:#253940}
+#modal.orders .diaryActions .choice:hover{background:#82503c;color:white}
+#modal.orders article.complete:before{color:#386053}
+#modal.orders .complete .diaryActions{transform:none;color:#386053;border:1px solid #658275;font:15px monospace}
+#modal.orders .stampLine{color:#894438;font-size:15px}
+#modal.orders #inside>.choice.hot{background:#334d53;color:#fffaf0;padding:11px}
+#modal.orders #inside>.choice.hot span{color:#f5d9a1}
+@media(max-width:540px){#modal.orders #inside{padding:14px 10px 14px 38px}#modal.orders .diaryActions{grid-column:2}#modal.orders .diarySheet article{grid-template-columns:48px minmax(0,1fr);padding-left:20px}#modal.orders .diarySheet small{font-size:14px}#modal.orders .diaryActions .choice{padding:6px 8px}#modal.orders #inside:after{right:53px;height:34px}}
+@media(max-width:710px){#hud #place{top:99px}#hud #orders,#hud #taskSlip{top:141px}}
+@media(max-height:500px){#hud #orders{max-height:38dvh;overflow-y:auto}#hud #orders:not(.unfold){visibility:hidden}}

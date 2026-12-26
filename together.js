@@ -181,6 +181,9 @@ export function social(api){
   list.forEach((row,i)=>btn(speechText(row[0]),()=>ask(p,row,r,i)))
   api.remember?.(p.name,()=>menu(p,r))
   api.subjects?.(p)
+  if(off&&stage){
+   add('<h3>'+L('小动作','Gestures')+'</h3>')
+   const grid=add('<div class="grid"></div>')
   if(id==='officer'&&r.familiar>=100&&r.trust>=100&&available(s,id)&&!low(s)){
    btn(L('踮起脚，亲一下马蒂亚斯','Rise on tiptoe and kiss Matthias'),()=>{
     say(p,'Darf ich?|可以吗？|May I?',true,'Shy')
@@ -190,11 +193,8 @@ export function social(api){
      add('<p>'+L('康斯塔丁轻轻拉住他的袖口，踮起脚，在他脸颊上亲了一下。马蒂亚斯微微俯身，等他站稳了才松开手。','Konstantin catches his cuff, rises on tiptoe and kisses his cheek. Matthias bends a little and holds his hand until his heels touch the ground again.')+'</p>')
      again(p,r)
     })
-   })
+   },'',false,grid)
   }
-  if(off&&stage){
-   add('<h3>'+L('小动作','Gestures')+'</h3>')
-   const grid=add('<div class="grid"></div>')
    for(const [name,line,act] of acts.filter(a=>['hand','tug','whisper','hug'].includes(a[2])).slice(0,stage).filter(a=>!low(s)||!['tug','shoulder','whisper'].includes(a[2])))btn(tr(name),()=>{
     say(p,low(s)?'Bitte.|请。|Please.':line,true,['hug','linger'].includes(act)?'Shy':'Calm')
     btn(L('继续','Continue'),()=>{

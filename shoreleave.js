@@ -87,7 +87,7 @@ export function shoreLife(api){
   history[key]=[answer[0],...last].slice(0,Math.min(4,list.length-1))
   return answer
  }
- const {state,get,show,add,btn,close,save,faces,go,personName,relation,chooseCompany,coffee,street,life,change,sync,roam,interact,clock}=api
+ const {adjust,state,get,show,add,btn,close,save,faces,go,personName,relation,chooseCompany,coffee,street,life,change,sync,roam,interact,clock}=api
  const known=id=>!(life.data().relations[id]?.firstDay>state().day)&&(life.data().relations[id]?.trust||0)>0
  const named=id=>personName(id)
  const officerIDs=['captain','hagedorn','officer']
@@ -208,7 +208,7 @@ export function shoreLife(api){
      const words=pick('afterWatch',[
       ['Ich habe heute Zeit. Gehen wir ein Stück?','I have time today. Shall we walk a little?'],
       ['Ich bleibe noch hier, wenn Sie mögen.','I can stay a little, if you like.']])
-     faces.line(p,asLine(words))
+     faces.line({...p,name:p.name||named(p.id)},asLine(words))
      btn(L('一起坐一会儿','Sit a while'),()=>{relation(p.id,'quiet',3,'After watch.');adjust(2,3,0,10);close()})
      btn('Leave',close)
     })
@@ -226,11 +226,13 @@ export function shoreLife(api){
   const s=state(),q=service(s),r=s.life.relations[p.id]
   if(!r||r.familiar<10||q.voyage||s.ship||s.lastOuting===s.day)return
   const routes={
-   captain:[['bridge','Sehen wir uns die Brücke an?','去看桥开合？','Watch the bridge with me?'],['books','Ich suche einen Atlas. Kommen Sie mit?','我想找本地图册。一起去？','I need an atlas. Come along?']],
-   hagedorn:[['bakery','Sie wählen heute das Gebäck.','今天由您来挑点心。','You choose the pastries today.'],['stamp','Welche Ansicht schicken wir nach Hause?','我们挑张什么风景寄回家？','Which view shall we send home?']],
-   officer:[['music','Hören wir uns die neue Platte an?','去听听新到的唱片？','Shall we try the new record?'],['rest','Im Garten ist noch eine Bank frei.','花园里还有张空长椅。','There’s a free bench in the garden.']]
+   captain:[['stamp','Ich brauche noch Marken. Kommen Sie mit?','我还差几张邮票。一起去吗？','I need stamps. Coming along?'],['bridge','Sehen wir uns die Brücke an?','去看桥开合？','Watch the bridge with me?'],['books','Ich suche einen Atlas. Kommen Sie mit?','我想找本地图册。一起去？','I need an atlas. Come along?']],
+   hagedorn:[['books','Sehen wir nach, was der Buchhändler bekommen hat?','去看看书店到了什么新书？','Shall we see what came in at the bookshop?'],['bakery','Sie wählen heute das Gebäck.','今天由您来挑点心。','You choose the pastries today.'],['stamp','Welche Ansicht schicken wir nach Hause?','我们挑张什么风景寄回家？','Which view shall we send home?']],
+   officer:[['bakery','Vielleicht gibt es noch ein Stück Sahnetorte für uns.','也许还剩一块奶油点心，咱们分着吃。','Perhaps there’s a pastry left for us to share.'],['books','Suchen wir zusammen ein Buch aus?','一起挑本书吗？','Shall we choose a book together?'],['music','Hören wir uns die neue Platte an?','去听听新到的唱片？','Shall we try the new record?'],['rest','Im Garten ist noch eine Bank frei.','花园里还有张空长椅。','There’s a free bench in the garden.']]
   }
-  const route=pick('outing'+p.id,routes[p.id])
+  const options=(routes[p.id]||[]).filter(([id])=>get(id)&&!get(id).hidden&&available(s,id))
+  if(!options.length)return
+  const route=pick('outing'+p.id,options)
   const [target,de,zh,en]=route
   add('<p class="noTranslate"><span lang="de">„'+de+'“</span><small style="display:block">'+L(zh,en)+'</small></p>')
   btn(L('这次就不去了，谢谢。','Not today, thank you.'),()=>{s.lastOuting=s.day;save();faces.line(p,asLine(['Heute lieber nicht. Danke.','Not today, thank you.']),true);btn('Continue',close)})

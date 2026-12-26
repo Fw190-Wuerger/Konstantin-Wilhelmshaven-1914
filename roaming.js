@@ -44,8 +44,8 @@ export function gridNavigator({cols,rows,walkable,gx,gz}){
 const PIER={x:17.4,z:-6.8},GANGWAY={x:5.9,z:-56.8}
 const shoreStops=['bench','cafe','rest','post','news','music','books','squareSeat','stamp','crane','eastSeat','look','boat','glass','bridge','marketSeat','fish','tram','railSeat']
 const deckStops=['telegraph','signalBridge','seatFore','chain','bow','chart','berth','mess','bell','seatAft','boats','weather','aftScope','stern','ladder']
-export function dutyZone(id,time){
- const h=(time%1440)/60
+export function dutyZone(id,time,day=0){
+ const h=(time%1440)/60+(day?((day+id.length)%3-1)*0.5:0)
  if(id==='hagedorn')return !(h>=17&&h<18)
  if(id==='officer')return !(h>=11&&h<18)
  if(id==='captain')return !((h>=10&&h<12.5)||(h>=16&&h<18))
@@ -56,7 +56,7 @@ const heading=(dx,dz,yaw,previous)=>{
  const side=previous==='left'||previous==='right'
  return Math.abs(a)>Math.abs(b)*(side?.88:1.12)?a<0?'left':'right':b<0?'back':'front'
 }
-export function rovingOfficers({people,anchors,nav,time,forced=()=>false,ship=()=>'',ashore=()=>false}){
+export function rovingOfficers({day=()=>0,people,anchors,nav,time,forced=()=>false,ship=()=>'',ashore=()=>false}){
  const states=people.map((p,i)=>({p,i,queue:[],cursor:i?5:1,phase:i*2,wait:2+i,transfer:null,flipped:false,dir:'front'}))
  const tracked=p=>states.some(r=>r.p===p)
  const original=new Map(people.map(p=>[p.id,{x:p.x,z:p.z,deck:p.deck}]))
@@ -71,7 +71,7 @@ export function rovingOfficers({people,anchors,nav,time,forced=()=>false,ship=()
  }
  function reset(minutes=time()){
   for(let r of states){
-   const deck=!ashore(r.p.id)&&(forced(r.p.id)||dutyZone(r.p.id,minutes)),base=original.get(r.p.id)
+   const deck=!ashore(r.p.id)&&(forced(r.p.id)||dutyZone(r.p.id,minutes,day())),base=original.get(r.p.id)
    const same=deck===base.deck
    place(r,same?base:deck?GANGWAY:PIER)
    r.queue=[];r.cursor=r.i?5:1;r.wait=2+r.i;r.transfer=null;r.phase=0;r.dir='front';r.p.a.dir='front'
@@ -89,7 +89,7 @@ export function rovingOfficers({people,anchors,nav,time,forced=()=>false,ship=()
  }
  function tick(dt,t,minutes,yaw,player,locked,indoors=false,companion=null){
   for(let r of states){
-   const p=r.p,desired=!ashore(p.id)&&(forced(p.id)||dutyZone(p.id,minutes))
+   const p=r.p,desired=!ashore(p.id)&&(forced(p.id)||dutyZone(p.id,minutes,day()))
    if(p.hidden||p.id===companion)continue
    const close=player&&p.deck===!!player.ship&&!indoors&&Math.hypot(p.x-player.x,p.z-player.z)<1.75
    const near=close||p===locked

@@ -380,8 +380,8 @@ export function wardroom(api){
   btn('Back to the wardroom',close)
  }
  for(const p of stops)buttons.set(p,btn(p.id==='landscape'?tr('莱茵河畔','The Rhine'):p.name,()=>walk(p),'',false,find('.tray')))
- btn(tr('军官厨房','Officers’ galley'),api.galley,'',false,find('.tray'))
- btn(tr('餐桌','Table'),api.table,'',false,find('.tray'))
+ btn(tr('军官厨房','Officers’ galley'),api.galley,'',false,find('.tray')).insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#dfc691" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d=" M4 10h16v7l-2 2H6l-2-2zM2 10h20M5 8h14l-3-2H8zM11 6V4h2v2M4 12H1m19 0h3 "/></svg>')
+ btn(tr('餐桌','Table'),api.table,'',false,find('.tray')).insertAdjacentHTML('afterbegin','<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#dfc691" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d=" M2 10h20v3H2zM5 13v7m14-7v7M8 13v3h8v-3M6 8h12m-11 0a5 5 0 0 1 10 0M12 3V2 "/></svg>')
  const dine=btn(tr('用餐','Eat'),menu,'',false,find('.tray'))
  const converse=()=>guest?api.chat(guest):chooseGuest()
  const chat=btn(tr('和军官聊天','Table talk'),converse,'',false,find('.tray'))

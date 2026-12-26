@@ -30,7 +30,7 @@ const fleet={
    ['1916-03-24','与第一侦察集群会合，随塞德利茨号、毛奇号出海。','Joined the group at sea with Seydlitz and Moltke.'],
    ['1916-04-25','参加对英格兰东海岸的炮击。','Participated in the bombardment of the English east coast.'],
    ['1916-05-31','日德兰海战。与狮号交火，舰艏多处进水。','Jutland. Engaged HMS Lion. Flooding spread through the bow.'],
-   ['1916-06-01','凌晨，官兵撤离。吕措号由己方鱼雷艇击沉。','Crew evacuated in the early hours. Sunk by a German torpedo boat.']
+   ['1916-06-01','凌晨，官兵撤离。吕佐夫号由己方鱼雷艇击沉。','Crew evacuated in the early hours. Sunk by a German torpedo boat.']
   ]
  },
  'König':{

@@ -101,7 +101,7 @@ export function conversations(api){
   show(name,'talk','<div class="chat"><div class="picture"><canvas id="speakerFace"></canvas></div><div class="words"><span class="where"></span><h2></h2><p></p></div></div>')
   $('modal').classList.add('conversation',hero?'answering':'listening')
   let room=$('inside')
-  room.querySelector('.where').textContent=p.room||(speakers[p.id]==p.name?'ON THE QUAY':p.name.toUpperCase())
+  room.querySelector('.where').textContent=p.room||(speakers[p.id]==p.name?'ON THE QUAY':String(p.name||name||'').toUpperCase())
   if(role==='officer'){
    const q=service(state())
    room.querySelector('.where').textContent=(wireRank(q.d))+' · '+(q.hull==='König'?L('值更军官','Watch officer'):L('第一无线电官','First Wireless Officer'))

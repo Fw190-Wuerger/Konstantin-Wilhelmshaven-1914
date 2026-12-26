@@ -1,4 +1,5 @@
 
+import {repairAt} from './harbour81.js'
 import {era} from './era.js'
 import {stadt} from './stadt.js'
 import {navalRole} from './companions.js'
@@ -634,8 +635,9 @@ export function build(canvas){
  function setService(q){
   // Anonymous harbour traffic, not a reconstruction of named ships' voyages.
   const day=Date.parse(q.d)/86400000,restricted=q.d>='1914-08-01',disturbed=q.d>='1918-11-03'&&q.d<'1918-12-01'
-  westBerth.visible=!disturbed&&(!restricted||(day%11+11)%11<7)
-  eastBerth.visible=!disturbed&&(day%17+17)%17<(restricted?9:14)
+  const yard=repairAt(q.d),late=q.d>='1918-12-01'
+  westBerth.visible=!disturbed&&(!!yard||(day%11+11)%11<(late?3:restricted?7:10))
+  eastBerth.visible=!disturbed&&(day%17+17)%17<(late?4:yard?6:restricted?9:14)
   fest.date(q.d);fest.season(activeSeason==='winter')
   for(const w of wreaths)w.visible=/12-2[45]$/.test(q.d)
   const name=activeHull=q.hull

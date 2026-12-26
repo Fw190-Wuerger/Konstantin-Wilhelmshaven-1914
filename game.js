@@ -20,7 +20,7 @@ import {duties,rounds} from './watch.js'
 import {nursery} from './nursery.js'
 import {horizon} from './plates.js'
 import {band} from './band.js'
-import {wake,toSix,tears} from './spirits.js'
+import {wake,toSix,tears,switchSleep} from './spirits.js'
 import {walkCost,low} from './spirits.js'
 import {occasions,orcaName} from './occasions.js'
 import {social} from './together.js'
@@ -173,7 +173,9 @@ function tomorrow(){
  const from=service(S).d
  closeDay(S,life.weatherKey())
  archiveDay(S)
+ const prior=service(S),oldDay=S.day
  nextWorldDay(S)
+ switchSleep(S,prior,service(S),oldDay)
  if(from===service(S).d)return
  for(const k of ['summer','jutland','mutiny'])recall(S,k,service(S).d)
  midnight(S,service(S).d)
@@ -527,7 +529,9 @@ function changeCalendar(date,minute){
   if(target>from)closeDay(S,life.weatherKey())
   archiveDay(S)
   S.time=target.endsWith('-01-21')&&!S.birthdays?.[target.slice(0,4)]?540:target==='1917-05-01'?1090:target===date?(minute??S.time):840
+  const prior=service(S),oldDay=S.day
   jumpWorldDate(S,target)
+  switchSleep(S,prior,service(S),oldDay)
   skipRest(S,from,target,oldTime,S.time)
   for(const k of ['summer','jutland','mutiny'])recall(S,k,target)
   syncWorld();roam.reset(S.time)
@@ -684,7 +688,7 @@ function carry(item){
 }
 function eat(item,stats=foods[item]){
  S.recentMeal={day:S.day,kind:item}
- recover(S,15,service(S).d);observe(S,'ate')
+ recover(S,15,service(S).d);observe(S,'ate',item)
  noticeObject(item)
  freeHands();const [m,e,t]=stats
  meal={item,since:performance.now()};lastDir='front'
@@ -805,8 +809,7 @@ function bag(){
   if(last!==group(item)){last=group(item);add('<h3>'+[L('点心与餐食','Provisions'),L('书与画','Books & prints'),L('随身物件','Personal effects'),L('礼物与杂物','Gifts & sundries'),L('厨房食材','Ingredients')][last]+'</h3>')}
   if(ingredientName(item)||S.homeMeals?.[item]){
    const m=S.homeMeals?.[item]
-   const row=m?btn(provisionsDesk.dishName(item),()=>serve(item),'× '+n):add('<div class="row"></div>')
-   if(!m)row.textContent=ingredientName(item)+' × '+n
+   const row=m?btn(provisionsDesk.dishName(item),()=>serve(item),'× '+n):btn(ingredientName(item),()=>provisionsDesk.inspect(item,bag),'× '+n)
    const pic=provisionsDesk.pic(item);pic.className='inventoryArt';row.prepend(pic);continue
   }
   const mark=row=>stampItem(row,item)
@@ -1146,11 +1149,11 @@ const cols=170,rows=275,N=cols*rows,walkable=new Uint8Array(N),gx=i=>(i%cols)*.4
 for(let i=0;i<N;i++)walkable[i]=open(gx(i),gz(i))?1:0
 const nav=gridNavigator({cols,rows,walkable,gx,gz})
 const anchors=new Map(points.map(p=>[p.id,{x:p.x,z:p.z}]))
-const roam=rovingOfficers({people:[get('officer'),get('captain'),get('hagedorn')],anchors,nav,time:()=>S.time,ashore:id=>shoreGuest(S,id),forced:id=>!!service(S).voyage||id==='officer'&&!S.visits.includes('officer'),ship:()=>posting(S)})
+const roam=rovingOfficers({day:()=>S.day,people:[get('officer'),get('captain'),get('hagedorn')],anchors,nav,time:()=>S.time,ashore:id=>shoreGuest(S,id),forced:id=>!!service(S).voyage||id==='officer'&&!S.visits.includes('officer'),ship:()=>posting(S)})
 companions=walkingCompanion({state:()=>S,get,nav,open,tracked:roam.tracked,onRelease:roam.release,save,create:p=>G.add(p.id,p.x,p.z)})
 import {interval} from './intervals.js'
 let nextNote=0
-const friends=shoreLife({june:conversationsPlus.june,topics:p=>conversationsPlus.topics(p),respond:(p,k)=>conversationsPlus.respond(p,k),outing:(p,id)=>{companions.attach(p.id,'follow');go(get(id))},state:()=>S,get,show,add,btn,close,save,faces,go,personName,relation,chooseCompany:companionChoices,coffee:inviteCoffee,street,life,change:changeCalendar,sync:()=>syncWorld(true),roam,interact,clock,request:requestCompany})
+const friends=shoreLife({adjust,june:conversationsPlus.june,topics:p=>conversationsPlus.topics(p),respond:(p,k)=>conversationsPlus.respond(p,k),outing:(p,id)=>{companions.attach(p.id,'follow');go(get(id))},state:()=>S,get,show,add,btn,close,save,faces,go,personName,relation,chooseCompany:companionChoices,coffee:inviteCoffee,street,life,change:changeCalendar,sync:()=>syncWorld(true),roam,interact,clock,request:requestCompany})
 companions.restore()
 function otherOfficers(deck){
  const elsewhere=['officer','captain','hagedorn'].map(get).filter(p=>!p.hidden&&p.deck!==deck)
@@ -1223,7 +1226,7 @@ function map(){
    if(p.id==='ladder')gangway=node
    return node
   },navigateStop)
-  otherOfficers(true);stores();if(gangway){gangway.style.marginTop='18px';inside.append(gangway)}return
+  otherOfficers(true);if(gangway){gangway.style.marginTop='18px';inside.append(gangway)}return
  }
  show('Harbour map','map','<small>Choose a stop to walk there. Move manually to cancel.</small><p></p><canvas id="chart" width="720" height="337"></canvas>',true)
  const ch=$('chart'),g=ch.getContext('2d'),X=x=>(x+34)*10.5,Z=z=>(z+29)*5.07
@@ -1555,7 +1558,7 @@ function tick(t){
  advance(dt/6);syncWorld();if(S.cryScene)nights.breakdown();if(!modal.open)historyBook.tick();if(!modal.open)fest.tick();if(!modal.open&&!goal&&!route.length&&!cabinRoom.resting)nights.tick();if(modal.open){requestAnimationFrame(tick);return}
  if(t>nextNote&&!goal&&!route.length&&!meal&&!S.hand&&!cafe.active&&!messRoom.active&&!cabinRoom.active&&!companions.id){
   nextNote=t+45000
-  const note=interval(S,life.weatherKey());if(note){toast(note);save()}
+  const note=interval(S,life.weatherKey());if(note){log(note);toast(note);save()}
  }
  ambient(S,t,cafe.active?'cafe':cabinRoom.active?'cabin':messRoom.active?'mess':'',modal.open||goal||route.length||S.hand||meal||S.companion?.mode==='hand'||t<saluteUntil||S.onWatch||S.cryMinutes>0||cabinRoom.resting||joy.some(Boolean)||Object.values(keys).some(Boolean),!!S.lastOwnedBook&&qty(S.lastOwnedBook))
  const weather=life.update(t,!goal&&!route.length);paintWeather(weather,t,cafe.active||cabinRoom.active||messRoom.active)

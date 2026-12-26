@@ -2210,6 +2210,7 @@ try{lang=localStorage.getItem('shoreLanguage')==='zh-CN'?'zh-CN':'en'}catch{}
 export const language=()=>lang
 const cache=new Map()
 export function localize(value){
+ if(typeof value==='string'&&value.includes('吕措'))value=value.replaceAll('吕措号','吕佐夫号')
  if(lang!=='zh-CN'||typeof value!=='string'||!/[a-z]/i.test(value))return value
  if(cache.has(value))return cache.get(value)
  const result=translate(value);if(cache.size>1800)cache.clear();cache.set(value,result);return result

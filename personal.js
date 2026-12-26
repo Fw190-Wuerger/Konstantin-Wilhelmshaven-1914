@@ -45,7 +45,11 @@ export function closeDay(s,w){
  if((s.privateDays??={})[s.day])return
  const {echo,quiet,tired,today:a}=personal(s,w)
  const fragment=s.fragments?.find(x=>x.date===d)
- const pick=(list,i=0)=>tr(list[(s.day+i)%list.length])
+ const pick=(list,i=0)=>{
+  const start=Math.abs(s.day+i)%list.length
+  const options=list.slice(start).concat(list.slice(0,start)).map(tr)
+  return options.find(t=>!pages.slice(0,2).some(p=>p.private&&p.text?.includes(t)))||options[0]
+ }
  const subjects=[]
  if(fragment)subjects.push(firstPerson(L(fragment.zh,fragment.en)))
  if(a.read)subjects.push('«'+a.read+'»　'+a.line)
@@ -55,7 +59,9 @@ export function closeDay(s,w){
   const reflection=quiet?'有些话，还是明天再说吧。|Some things will keep until tomorrow.':fond?pick(['其实还想跟他多待一会儿。那时怎么没说呢。|I wanted to stay with him a little longer. Why didn’t I say so?','刚才那句话，我到现在想起来还想笑。|I still smile when I think of what he said.']):pick(['方才没想到怎么答。现在倒想到了。|I couldn’t think of an answer then. Now I have one.','说了几句。这样就很好。|We only exchanged a few words. I liked that.','我说得太轻了些。不知道对方听清没有。|I spoke rather softly. I wonder if I was heard.'])
   subjects.push(L('今天和','I spoke with ')+a.talk+L('说了几句话。','. ')+tr(reflection))
  }
- if(a.ate)subjects.push(pick(['最后一口吃得太快了。|I finished the last bite too quickly.','那块点心，明天还想要。|I’d like that pastry again tomorrow.']))
+ if(a.ate)subjects.push(pick(['我吃得太快了些。|I ate a little too quickly.','吃过东西，才觉出方才有多饿。|Only after eating did I realise how hungry I was.','下回我想慢慢吃。|I’ll take my time next time.']))
+ if(a.bought)subjects.unshift(L('我在杂货行买了','At the grocer’s I bought ')+a.bought+L('。','.'))
+ if(a.issued)subjects.unshift(L('今天我从厨房领了','Today I collected ')+a.issued+L('。',' from the galley.'))
  if(a.coffee)subjects.push(pick(['咖啡还是加牛奶好。|Coffee is better with milk.','下回少放一点牛奶。只少一点。|A little less milk next time. Just a little.']))
  if(d.endsWith('01-21'))subjects.unshift(L('我今天满','Today I turned ')+service(s).age+L('岁。','.'))
  const after=quiet?['写不下去了。|I can’t write any more.','明天再说。|Tomorrow, perhaps.','想回家。|I want to go home.']:echo|| (tired?['字都写歪了。睡了。|The lines are crooked. Bed.','明早再看。|I’ll look in the morning.']:s.mood>=80?['今天过得快。|Today went quickly.','还不太想把灯熄掉。|I’m reluctant to put the light out.','这样就好。|This will do nicely.','明天也这样就好了。|Another day like this would suit me.']:['没什么急事。|Nothing urgent.','写到这里。|I’ll stop here.','还有点时间。|A little time left.'])

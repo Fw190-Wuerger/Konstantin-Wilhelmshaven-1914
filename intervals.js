@@ -21,13 +21,27 @@ const notes=[
  ['有一箱新书寄到了军官餐厅。|A case of books has arrived in the wardroom.',s=>!service(s).voyage],
  ['帆布罩已缝补好，搁在储物间。|Mended canvas covers are in the storeroom.',s=>s.time>780],
  ['今晚的面包切得厚些。轮晚更的也有份。|Thick slices of bread tonight. Some are set aside for the late watch.',s=>s.time>=1020],
- ['洗好的桌布已放回配餐柜。|Fresh linen is back in the pantry cupboard.',s=>s.time<820]
+ ['洗好的桌布已放回配餐柜。|Fresh linen is back in the pantry cupboard.',s=>s.time<820],
+ ['后更接替前，请把两副望远镜留在海图室。|Leave both pairs of binoculars in the chart room before relief.',s=>s.time>870],
+ ['雨停后再收天幕。水手长已派人查看绳索。|The awning will come down after the rain. The boatswain has sent men to check the lines.',(s,w)=>w==='rain'&&!service(s).voyage],
+ ['今日的信袋提早半小时封口。|The mailbag closes half an hour early today.',s=>!service(s).voyage&&s.time<720],
+ ['无线电室校对时钟，交更时请核对记录。|Wireless room clocks checked. Compare the entries at relief.',s=>service(s).role.includes('Wireless')],
+ ['小艇靠在左舷，送来的包裹按姓氏放好了。|The launch is alongside to port. Parcels are sorted by surname.',s=>!service(s).voyage],
+ ['甲板上的铜件明早再擦，今晚先把帆布收好。|Brass can wait until morning. Stow the canvas tonight.',s=>s.time>1000],
+ ['北风很硬，露天值更可多领一件外套。|Extra coats are available for the open watch in this north wind.',(s,w)=>w==='wind'],
+ ['值更簿换了新的一本。旧册留在原处备查。|A fresh watch book is in use. The old volume remains beside it.',s=>s.time<800],
+ ['灯罩已用淡水擦过。晚更留意玻璃上的水汽。|Lamp glasses cleaned with fresh water. Evening watch to check for misting.',s=>s.time>=900],
+ ['船厂来人量配件尺寸，右舷通道请留空。|Yard fitters are taking measurements. Keep the starboard passage clear.',s=>!service(s).voyage&&s.time<970]
 ]
 export const post=[
  ['hagedorn','马克斯·哈格多恩|Max Hagedorn','那家书店还在。老板换了招牌，我险些也走过头。|The bookshop is still there. They changed the sign and I nearly walked past it myself.'],
  ['captain','莫里茨·冯·埃吉迪|Moritz von Egidy','你的字仍旧很小，倒是一点也不难认。这里的天气还好，风却很大。|Your handwriting is still tiny, yet perfectly legible. It is fine here, though very windy.'],
  ['officer','马蒂亚斯|Matthias','我把那支铅笔削好了。一动手就削得太短，等见面您可别笑。|I sharpened that pencil. I got carried away and now it is rather short. Try not to laugh when you see it.'],
- ['hagedorn','马克斯·哈格多恩|Max Hagedorn','天气凉了。旧大衣的口袋里找到一张威廉港的车票，竟还看得清日期。|It’s getting cold. I found a Wilhelmshaven ticket in my old coat. I could still read the date.']
+ ['hagedorn','马克斯·哈格多恩|Max Hagedorn','天气凉了。旧大衣的口袋里找到一张威廉港的车票，竟还看得清日期。|It’s getting cold. I found a Wilhelmshaven ticket in my old coat. I could still read the date.'],
+ ['captain','莫里茨·冯·埃吉迪|Moritz von Egidy','今天翻到一张旧海图，想起你画的那几张。铅笔画的细线比墨水清楚，往后仍这样画吧。|An old chart reminded me of your drawings. The fine pencil lines are clearer than ink. Keep drawing them that way.'],
+ ['hagedorn','马克斯·哈格多恩|Max Hagedorn','书里夹了一张旧节目单。那天坐在后排的两位，恐怕从头到尾都没醒过。|I found an old programme in a book. I doubt those two in the back row woke up once.'],
+ ['captain','莫里茨·冯·埃吉迪|Moritz von Egidy','今早经过码头，有人用左手写值更记录。字也很小。我想起了你。|At the quay this morning I saw a man writing up the watch with his left hand. Tiny script, too. I thought of you.'],
+ ['hagedorn','马克斯·哈格多恩|Max Hagedorn','上次说的那本书终于找到了。别急着回信。我先把最后一章读完。|I finally found that book we discussed. No hurry to reply. Let me finish the last chapter first.']
 ]
 export function interval(s,w){
  const {d,hull}=service(s)
@@ -40,7 +54,7 @@ export function interval(s,w){
   return text
  }
  if(s.day%3===0&&!service(s).voyage){
-  const i=post.findIndex(([id],i)=>s.life?.relations?.[id]?.familiar>=20&&!service(s)[id]&&sent['post'+i]==null&&(id!=='officer'||d<'1918-11-05')&&(i!==3||+d.slice(5,7)>9))
+  const i=post.findIndex(([id],i)=>s.life?.relations?.[id]?.familiar>=20&&(s.life.relations[id].firstDay??0)<=s.day&&d>=(id==='officer'?'1915-08-01':'1914-08-01')&&!service(s)[id]&&sent['post'+i]==null&&(id!=='officer'||d<'1918-11-05')&&(i!==3||+d.slice(5,7)>9))
   if(i>=0){mark(s,'post'+i);return tr(post[i][1])+L(' · 来信',' · Letter')}
  }
  const options=notes.map((n,i)=>i).filter(i=>notes[i][1](s,w)&&sent['notice'+i]==null)

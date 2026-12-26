@@ -64,7 +64,7 @@ export function diary(api){
    node.firstChild.textContent=L(y+'年'+Number(m)+'月'+Number(day)+'日',item.date)+' · '+(item.place?localize(item.place):L('地点未记','Place unrecorded'))
    let body=item.private?firstPerson(item.text):item.text
    if(s.birthdays?.[1915]&&item.date===birthday&&(item.private||!item.text))body+='\n'+L('哈格多恩给我的小虎鲸，肚子上那块绒最软。莫里茨把我的名字缩写刻在了镜头盖里面。K. L. F.，得拿近了才看得见。','The softest part of the little orca Hagedorn gave me is its belly. Moritz had my initials engraved inside the lens cap. K. L. F. I have to hold it quite close to see.')
-   node.lastChild.textContent=body.trim()
+   node.lastChild.textContent=body.trim().replaceAll('吕措号','吕佐夫号')
   }
   btn(L('合上','Close diary'),close)
  }

@@ -115,9 +115,14 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
    const line=add('<div class="marketLine"></div>')
    line.textContent=label(k)+' × '+num;art(line,grocery(k))
   }
-  add('<p></p>').textContent=L('要直接前往港湾杂货行吗？','Travel directly to the harbour grocer?')
+  const prompt=add('<p class="note noTranslate" role="status"></p>')
+  prompt.textContent=L('要直接前往港湾杂货行吗？','Travel directly to the harbour grocer?')
   btn(L('前往商店','Go to shop'),()=>{
-   if(!travelToGrocer())return toast(L('暂时无法前往商店。','The shop is currently inaccessible.'))
+   if(!travelToGrocer()){
+    prompt.textContent=service(state()).voyage?L('目前正在海上航行，无法上岸采购。可以在军官厨房向厨师申请食材。','Under way. You cannot go ashore. Ask the cook for supplies in the officers’ galley.'):L('目前无法上岸采购，请稍后再试。','Shore leave is unavailable at present.')
+    prompt.scrollIntoView({block:'nearest'})
+    return
+   }
    shopping=n;supply()
   }).classList.add('hot')
   btn(L('留在厨房','Stay in the kitchen'),stove)
@@ -127,9 +132,14 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
   const date=service(s).d,month=Number(date.slice(5,7)),wartime=date>='1914-08-01'&&date<'1918-11-12'
   const strain=wartime?(date>='1917'?3:date>='1916'?2:1):0
   const sold=((s.market??={})[day]??={})
-  const seasonal=k=>dept(stock[k])===0?(month>=7&&month<=10?-1:month<4||month===12?2:0):0
-  const price=k=>Math.max(1,stock[k].price+strain+seasonal(k)+(day+stock[k].j)%3-1)
-  const limit=k=>ship?8:Math.max(0,6+(day*7+stock[k].j*3+stock[k].i)%6-strain*2-seasonal(k)-(sold[k]||0))
+  const windows={Cherries:[6,7],Strawberries:[5,7],Currants:[6,8],Gooseberries:[6,8],Asparagus:[4,6],Peas:[6,8],Grapes:[9,10],Plums:[8,10],Mushrooms:[8,11],Apple:[8,11],Pear:[8,10],Cucumber:[6,9],Rye:[7,9],Oats:[8,10],Orange:[11,2]}
+  const seasonal=k=>{
+   if(!windows[k])return dept(stock[k])===0&&(month<4||month===12)?1:0
+   const [a,b]=windows[k]
+   return (a>b?month>=a||month<=b:month>=a&&month<=b)?-1:2
+  }
+  const price=k=>Math.max(1,stock[k].price+strain+seasonal(k)+(day+stock[k].j)%3-1+(/^(Coffee|Cocoa|Tea|Chocolate|Orange)$/.test(k)?strain:0))
+  const limit=k=>ship?8:Math.max(0,Math.max(/^(Rye|Flour|Potatoes)$/.test(k)?1:0,6+((day*7+stock[k].j*3+stock[k].i)%6+6)%6-strain*2-seasonal(k)*2)-(sold[k]||0))
   let settled=false
   if(ship&&!s.ship)return
   show(ship?L('军官厨房','Officers’ galley'):L('港湾杂货行 · Am Hafen','Kolonialwaren am Hafen'),'bag')
@@ -161,6 +171,10 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
    if(!ship)for(const k in order)if(order[k])sold[k]=(sold[k]||0)+order[k]
    if(ship)(s.issued??={})[s.day]=8-left()+count()
    for(const k in order)if(order[k])give(raw(k),order[k])
+   if(!s.privateDays?.[day]){
+    const entry=(s.impressions??={})[day]??={}
+    entry[ship?'issued':'bought']=Object.keys(order).filter(k=>order[k]).slice(0,3).map(label).join(L('、',', '))
+   }
    if(shopping&&!missing(shopping).length)shopping=null
    adjust(0,0,ship?0:-cost(),ship?3:0)
    close();toast(ship?L('厨师点了点头。拿去吧，给我也留一份。','The cook nods. Save a portion for me.'):L('食材已装好。','Groceries packed.'))
@@ -177,11 +191,22 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
    section.ontoggle=()=>{if(section.open)for(const el of aisles)if(el!==section)el.open=false}
    for(const [k,row] of Object.entries(stock))if(dept(row)===index){
     const d=document.createElement('div');d.className='marketLine';section.append(d)
-    art(d,grocery(k));const name=document.createElement('span');name.textContent=label(k)+(ship?'':' · '+money(price(k))+' M × '+limit(k));d.append(name)
+    art(d,grocery(k));const name=document.createElement('span');name.textContent=label(k)+(ship?'':' · '+money(price(k))+' M × '+limit(k));if(!ship)name.textContent+=!limit(k)?L(' · 售罄',' · Sold out'):seasonal(k)<0?L(' · 当季',' · In season'):''
+    d.append(name)
+    d.style.cursor='pointer'
     const out=document.createElement('output');out.textContent='0';outputs[k]=out
     for(const sign of [-1,1]){
      const ctrl=document.createElement('button');ctrl.textContent=sign===1?'+':'−';ctrl.setAttribute('aria-label',ctrl.textContent+label(k))
-     ctrl.onclick=()=>{order[k]=Math.max(0,Math.min(limit(k),(order[k]||0)+sign));out.textContent=order[k];refresh()}
+     if(sign===1)d.onclick=e=>{if(!e.target.closest('button'))ctrl.click()}
+     ctrl.onclick=()=>{
+      const before=order[k]||0
+      order[k]=Math.max(0,Math.min(limit(k),before+sign))
+      out.textContent=order[k];refresh()
+      if(sign===1&&order[k]===before){
+       out.textContent=limit(k)?'MAX':'—'
+       note.textContent+=' · '+label(k)+L(' 已无更多库存',' · No more in stock')
+      }
+     }
      d.append(ctrl);if(sign<0)d.append(out)
     }
    }
@@ -266,8 +291,9 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
   add('<p class="note">'+L('点选任意食材，再选做法。每样用一份，做好装进随身包。','Pick ingredients and a method. Each takes one portion. Dishes go into your satchel.')+'</p>')
   const grid=add('<div class="grid pantryMix"></div>')
   if(!stockKeys.length)add('<p>'+L('到腓特烈威廉广场的港湾杂货行采购，或去军官厨房请厨师拨些食材。','Visit the grocer on Friedrich-Wilhelm-Platz or ask the cook in the officers’ galley.')+'</p>')
+  const selected=add('<p class="note noTranslate" role="status"></p>')
   for(const k of stockKeys){
-   const row=btn(label(k),()=>{const i=mix.indexOf(k);if(i<0)mix.push(k);else mix.splice(i,1);row.setAttribute('aria-pressed',i<0);preview();for(const b of actions)b.disabled=!mix.length},'× '+qty(raw(k)),false,grid)
+   const row=btn(label(k),()=>{const i=mix.indexOf(k);if(i<0)mix.push(k);else mix.splice(i,1);row.setAttribute('aria-pressed',i<0);selected.textContent=mix.map(label).join(' · ');preview();for(const b of actions)b.disabled=!mix.length},'× '+qty(raw(k)),false,grid)
    art(row,grocery(k))
   }
   const methodsBox=add('<div class="grid"></div>')
@@ -287,5 +313,14 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
   return m?tr(methods[m.method])+' · '+m.keys.map(label).join('、'):ingredientName(n)||localize(n)
  }
  function pic(n){return ingredientName(n)?grocery(n.slice(10)):state().homeMeals?.[n]?food(image[state().homeMeals[n].method]):null}
- return {pic,dishName,supply,cards,stove,kitchen}
+ function inspect(item,back){
+  const k=item.slice(10)
+  show(label(k),'bag')
+  const row=add('<div class="marketLine"></div>')
+  row.textContent=tr(departments[dept(stock[k])])+' × '+qty(item);art(row,grocery(k))
+  const recipes=[...new Set(['Brown bread & butter','Apple porridge',...(state().cookbook||[])])].filter(n=>requirements(n)?.includes(k))
+  add('<p></p>').textContent=recipes.length?L('可用食谱 · ','Recipes · ')+recipes.map(localize).join(' · '):L('可以在厨房自由搭配食材。','Combine with other ingredients in the kitchen.')
+  btn('Back',back)
+ }
+ return {inspect,pic,dishName,supply,cards,stove,kitchen}
 }

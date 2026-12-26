@@ -70,3 +70,31 @@ export function stayOut(s,id){
  s.expression={name:'Calm'}
  return 2
 }
+
+// Freeze only the unfinished night when leaving a posting. Keep the CG archive global.
+export function switchSleep(s,from,to,oldDay){
+ const key=q=>q.voyage?.[2]==='Scapa Flow'?'Scapa':q.hull||q.role
+ const a=key(from),b=key(to)
+ if(a===b)return
+ mornings.delete(s)
+ const fields=['cryMinutes','cryScene','atZero','dawnNight','dawnRest','bedtime']
+ const active=s.cryMinutes>0||s.cryScene||s.atZero||s.dawnNight!=null||s.dawnRest>0
+ const saved=s.sleepByPosting?.[b]
+ if(active||s.bedtime){
+  const row={day:oldDay}
+  for(const k of fields){if(s[k]!=null)row[k]=s[k];delete s[k]}
+  if(active&&s.mood<40){
+   row.mood=s.mood
+   s.mood=saved?.returnMood??(s.lastNight?.woke>=40?s.lastNight.woke:85)
+  }
+  ;(s.sleepByPosting??={})[a]=row
+ }
+ if(saved){
+  const {day,returnMood,...values}=saved
+  if(values.mood!=null&&!active)(s.sleepByPosting[a]??={day:oldDay}).returnMood=s.mood
+  if(values.dawnNight!=null)values.dawnNight+=s.day-day
+  if(values.bedtime?.night!=null)values.bedtime.night+=s.day-day
+  Object.assign(s,values)
+  delete s.sleepByPosting[b]
+ }
+}

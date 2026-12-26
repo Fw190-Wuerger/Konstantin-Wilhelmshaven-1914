@@ -87,16 +87,9 @@ export function blondHead({b,l,f,p,o},mode,values,pose,bare=false,ribbon){
   b(ivory,left+1,y+1,w*2-1,h)
   let ix=Math.max(left+3,Math.min(right-2,cx))
   const size=values[8]||0
-  if(sleepy){
-   const r=size<0?2:3
-   b('#795036',ix-r,y+1,2*r,2)
-   b('#bb803b',ix-r+1,y+2,2*r-2,2)
-   b('#edbd63',ix-1,y+3,2)
-   b('#fff2c8',ix-1,y+2)
-   b('#dfad84',left+1,y+4,right-left-1)
-  }else if(size)drawIris(b,ix,y,h,vert,size,left,right)
+  if(size)drawIris(b,ix,y,h,vert,size,left,right)
   else for(let j=1;j<=h;j++){
-   let iy=y+j,u=j-vert
+   let iy=y+j,u=sleepy?j+1:j-vert
    if(u<1||u>7)continue
    const cut=u===1||u===7?1:0
    b('#825334',ix-3+cut,iy,6-2*cut)

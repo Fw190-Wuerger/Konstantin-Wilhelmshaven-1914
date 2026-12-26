@@ -170,9 +170,14 @@ function scenery(r,v,s,tie){
    box(x-16,132,35,13,'#736456',cream,'#634333')
    for(let j=0;j<8;j++){
     let u=x-11+rand(25),y=120+rand(16)
-    l(leaf[0],u,139,u,y,2);o(leaf[1],u+1,y+5,5,3);o(leaf[2],u-3,y+2,3,2)
+
     const month=+worldDate(s).slice(5,7),age=s.day-(v.planted?.[i]??(s.day-20))
-    const shade=month>=4&&month<=10&&age>=2&&j<Math.min(8,age-1,month===4||month===10?3:8)?v.roses?.[i]:null
+    const winter=month<3||month===12
+    const growth=Math.min(1,Math.max(0,(age+1)/9))*(winter ? .23 : month===3||month===11 ? .55 : 1)
+    y=139-Math.round((139-y)*growth)
+    l(winter?'#83664c':leaf[0],u,139,u,y,2)
+    if(growth>.3){o(leaf[1],u+1,y+3,Math.ceil(5*growth),2);o(leaf[2],u-2,y+1,Math.ceil(3*growth),2)}
+    const shade=month>=4&&month<=10&&age>=5&&j<Math.min(8,age-4,month===4||month===10?3:8)?v.roses?.[i]:null
     if(shade!=null){o(['#ae384c','#b46c7a','#d9bda3','#cc8560','#424883','#d1ccbd','#634179','#c95163'][shade],u,y,4,3);o(['#ec5962','#ffb2bd','#fffdf4','#ffcc93','#779cfd','#fffde1','#ae79d1','#fc929b'][shade],u-1,y-2,3,2);b('#ffedd5',u-2,y-2,2)}
    }
   }

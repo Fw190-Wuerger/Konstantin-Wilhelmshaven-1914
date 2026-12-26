@@ -53,11 +53,11 @@
 @media(max-width:420px){.conditionSheet section{padding:8px 9px 3px}.conditionSheet dl{font-size:14px}.conditionSheet dd{padding-left:9px}#modal.personalPage .conditionSheet small{font-size:9px}#modal.personalPage .statusGuide summary{font-size:13px}}
 /* These two mats belong to the profile only. Leave the wardrobe and PNG untouched. */
 #modal #statFace,#modal.longcoat .plate>.folio{border:2px solid #a48c64;outline:1px solid #c8b38c;outline-offset:-5px;border-radius:0;box-shadow:none}
-#hud #portrait,#modal #statFace{background:#958775}
+#hud #portrait,#modal #statFace,#modal .dossierPortrait{background:#7A878A}
 #modal #statFace{filter:none}
 #modal.longcoat .plate>.folio{background:#a99b85}
 #modal.longcoat .plate>.folio:after{background:#827662}
-#modal.emotions .editor .picture,#modal.emotions #editFace{background:#958775}
+#modal.emotions .editor .picture,#modal.emotions #editFace{background:#DFDCD4}
 #modal #inside .deckCabin{margin-block:12px 16px}
 html[lang=zh-CN] #modal.conversation .parallel>:is([lang=en],[lang=zh-CN]){color:var(--ui-detail,#b5c1bf);font-weight:500}
 
@@ -68,10 +68,10 @@ html[lang=zh-CN] #modal.conversation .parallel>:is([lang=en],[lang=zh-CN]){color
 #modal:is(.longcoat,.emotions) #inside header{border-color:#727872}
 #modal:is(.longcoat,.emotions) #inside :is(h2,.close,label){color:#F2EEE5}
 #modal:is(.longcoat,.emotions) #inside :is(.plate>.folio,.editor>.picture){
- background:#E8E5DD;border:3px solid #B5A078;outline:0;box-shadow:inset 0 0 0 12px #FFFCF7;
+ background:#DFDCD4;border:3px solid #B5A078;outline:0;box-shadow:inset 0 0 0 12px #FFFCF7;
  border-radius:0;padding:12px;box-sizing:border-box
 }
-#modal.emotions #inside #editFace{background:#E8E5DD}
+#modal.emotions #inside #editFace{background:#DFDCD4}
 #modal.longcoat #inside #standing{margin:0}
 #modal.longcoat #inside .folio:after{bottom:4%;background:#5547342b;width:56%;height:2.2%}
 #modal.longcoat #inside .card>small:first-of-type{display:block;border-bottom:1px solid #727872;padding:3px 0 12px;color:#F2EEE5}
@@ -92,7 +92,7 @@ html[lang=zh-CN] #modal.conversation .parallel>:is([lang=en],[lang=zh-CN]){color
 #hud #panel:after{inset:5px;border:1px solid #716445;background:transparent;z-index:-1}
 #hud #panel:is(:hover,:focus-visible):before{background:#253942}
 #hud #panel #portrait{box-sizing:border-box;width:76px;height:89px;border:1px solid #a88a50;background:#d8cdb1}
-#hud #panel #miniFace{width:68px;left:3px;top:3px;background:#958775;border:1px solid #a88a50;box-sizing:border-box}
+#hud #panel #miniFace{width:68px;left:3px;top:3px;background:#7A878A;border:1px solid #a88a50;box-sizing:border-box}
 #hud #panel #portrait:after{content:"K. L. v. F.";position:absolute;bottom:0;left:0;right:0;letter-spacing:1px;text-align:center;font:9px/11px Georgia,serif;color:#524534}
 #hud #panel .stats{position:relative;gap:4px;padding-bottom:4px;border-bottom:1px solid #665d49}
 #hud #panel .stats strong{border-bottom:1px solid #a88a50;padding:0 22px 4px 0;font-size:17px;line-height:19px;letter-spacing:0}

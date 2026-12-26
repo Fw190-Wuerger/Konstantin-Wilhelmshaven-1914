@@ -65,6 +65,7 @@ export function daybook(api){
    if(count()<4||r.claimed||r.day!==state().day)return
    r.claimed=true;s.planStamps=(s.planStamps||0)+1;log('Completed the day plan · +1.00 M');adjust(6,8,100,0);open()
   },'+1.00 M',r.claimed||count()<4).classList.add('hot')
+  if(api.daily)btn(api.heading(s),api.daily,'Tagesmeldungen')
   btn('Close day plan',close)
  }
  return {progress,open,count,items:()=>slots().map(([when],i)=>{const [id,,title]=choice(i);return {when,title,done:page().done[id]}}),next:()=>{const i=slots().findIndex((_,i)=>!page().done[choice(i)[0]]);return i<0?'✓ 4 / 4':choice(i)[2]}}

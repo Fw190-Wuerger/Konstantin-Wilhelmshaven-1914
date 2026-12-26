@@ -31,8 +31,20 @@ const notes=[
  ['北风很硬，露天值更可多领一件外套。|Extra coats are available for the open watch in this north wind.',(s,w)=>w==='wind'],
  ['值更簿换了新的一本。旧册留在原处备查。|A fresh watch book is in use. The old volume remains beside it.',s=>s.time<800],
  ['灯罩已用淡水擦过。晚更留意玻璃上的水汽。|Lamp glasses cleaned with fresh water. Evening watch to check for misting.',s=>s.time>=900],
- ['船厂来人量配件尺寸，右舷通道请留空。|Yard fitters are taking measurements. Keep the starboard passage clear.',s=>!service(s).voyage&&s.time<970]
+ ['船厂来人量配件尺寸，右舷通道请留空。|Yard fitters are taking measurements. Keep the starboard passage clear.',s=>!service(s).voyage&&s.time<970],
+ ['信号旗已晾干。请按字母顺序放回旗柜。|Signal flags dry. Return them to the locker in alphabetical order.',(s,w)=>w==='clear'&&s.time>720],
+ ['航海图室的圆规已经找到了，不必再找。|The chart room dividers have been found. No further search is needed.',s=>s.time>810],
+ ['右舷梯暂留给运菜的小艇，请从左舷上舰。|The starboard ladder is reserved for provisions. Board to port.',s=>!service(s).voyage&&s.time<680],
+ ['军官餐厅有几份过期报纸，读完请留给下一更。|Old papers in the wardroom. Please leave them for the next watch.',s=>s.time>=905],
+ ['雾中信号试验完毕。|Tests of the fog signals are complete.',(s,w)=>w==='mist'],
+ ['今早甲板有薄冰，梯下已经铺了沙。|Ice on deck this morning. Sand has been laid at the foot of the ladders.',(s,w)=>w==='snow'&&s.time<710],
+ ['练习用的电报稿已装订成册，放在无线电室。|Practice signals have been bound and filed in the wireless room.',s=>service(s).role.includes('Wireless')&&s.time>870],
+ ['今晚更换海图桌的灯泡，旧灯泡交还电工。|Chart table lamp to be changed tonight. Return the old bulb to the electrician.',s=>s.time>=1050]
 ]
+export function noticeToday(s){
+ const index=notes.findIndex((_,i)=>s.incidents?.['notice'+i]===s.day)
+ return index<0?'':tr(notes[index][0])
+}
 export const post=[
  ['hagedorn','马克斯·哈格多恩|Max Hagedorn','那家书店还在。老板换了招牌，我险些也走过头。|The bookshop is still there. They changed the sign and I nearly walked past it myself.'],
  ['captain','莫里茨·冯·埃吉迪|Moritz von Egidy','你的字仍旧很小，倒是一点也不难认。这里的天气还好，风却很大。|Your handwriting is still tiny, yet perfectly legible. It is fine here, though very windy.'],

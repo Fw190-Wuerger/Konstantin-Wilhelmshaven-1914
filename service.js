@@ -65,8 +65,36 @@ export function service(s){
   officer:hull==='Lützow'||hull==='König'&&d>='1916-09-01'&&d<'1918-11-05',
   medals:[d>='1915-02-01'?'Iron Cross II':'',d>='1916-08-01'?'Iron Cross I':'',d>='1917-06-01'?'Hohenzollern House Order · Bremen Hanseatic Cross':''].filter(Boolean)}
 }
-export const shoreGuest=(s,id)=>!(id==='officer'&&service(s).d>='1918-11-05')&&s.shoreVisitors?.[id]===s.day&&!service(s).voyage&&service(s).port==='Wilhelmshaven'&&!service(s)[id]
-export const available=(s,id)=>shoreGuest(s,id)||!['captain','officer','hagedorn'].includes(id)||service(s)[id]
+// Possible visits, selected for the game. None of these dates is an assertion
+// that an officer's private leave book survives or records a personal visit.
+export const windows={
+ captain:[['1915-06-10','1915-06-24'],['1915-07-12','1915-07-24'],['1916-03-12','1916-03-19'],['1916-05-03','1916-05-14'],['1916-08-06','1916-09-25'],['1917-04-06','1917-04-23'],['1917-07-21','1917-08-06']],
+ hagedorn:[['1915-06-10','1915-06-24'],['1915-07-12','1915-07-24'],['1916-03-12','1916-03-19'],['1916-11-10','1916-11-17'],['1917-09-08','1917-09-17'],['1918-04-02','1918-04-08']],
+ officer:[['1916-08-14','1916-08-24']]
+}
+export const eligible=(s,id)=>{
+ const q=service(s)
+ return !q[id]&&!q.voyage&&q.port==='Wilhelmshaven'&&s.visits?.includes(id)&&!!windows[id]?.some(([a,b])=>q.d>=a&&q.d<=b)
+}
+// Select a quiet visiting day inside existing leave windows, without modifying invitations.
+export function passingGuest(s){
+ const q=service(s)
+ if(q.voyage||q.port!=='Wilhelmshaven')return
+ for(const id of ['hagedorn','captain','officer']){
+  const r=s.life?.relations?.[id]
+  if(!(r?.trust>0)||(r.firstDay??-Infinity)>s.day||!eligible(s,id))continue
+  const [a,b]=windows[id].find(([a,b])=>q.d>=a&&q.d<=b)
+  const offset=(Date.parse(q.d)-Date.parse(a))/86400000
+  const span=1+(Date.parse(b)-Date.parse(a))/86400000
+  if(offset===Math.floor(span*(id==='captain'?.74:.27)))return id
+ }
+}
+export function shoreGuest(s,id){
+ const q=service(s)
+ if(!id||q[id]||q.voyage||q.port!=='Wilhelmshaven'||id==='officer'&&q.d>='1918-11-05')return false
+ return s.shoreVisitors?.[id]===s.day||passingGuest(s)===id
+}
+export const available=(s,id)=>!['captain','officer','hagedorn'].includes(id)||service(s)[id]||shoreGuest(s,id)
 export const pressure=s=>burden(s,service(s).d)
 export const subdued=s=>{
  if(s.onWatch)return false

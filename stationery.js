@@ -30,7 +30,7 @@ const drawings={
  camera:'M2 7h5l2-3h6l2 3h5v13H2z M8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 10h1',
  pen:'M4 15 16 3q2-2 5 2L9 18l-7 3z M4 15l5 3M14 5l5 3M11 21h11'
 }
-const ink=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.55"><path d="'+drawings[id]+'"/></svg>'
+export const ink=id=>'<svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.55"><path d="'+drawings[id]+'"/></svg>'
 export function pageClass(title){
  return ({Journal:'leaf',Logbook:'leaf',Satchel:'kit','Day plan':'orders','Writing desk':'writing',Achievements:'honours','Deck plan':'chartPage','Harbour map':'chartPage','Letters & wishes':'mailPage','信件与心愿':'mailPage'})[title]||''
 }

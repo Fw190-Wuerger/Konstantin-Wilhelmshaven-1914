@@ -101,6 +101,28 @@ export function grocery(k){
  }
  c.className='inventoryArt';return c
 }
+export function market(s,ship=false){
+  const day=s.day
+  const date=service(s).d,month=Number(date.slice(5,7)),wartime=date>='1914-08-01'&&date<'1918-11-12'
+  const strain=wartime?(date>='1917'?3:date>='1916'?2:1):0
+  const sold=s.market?.[day]||{}
+  const windows={Cherries:[6,7],Strawberries:[5,7],Currants:[6,8],Gooseberries:[6,8],Asparagus:[4,6],Peas:[6,8],Grapes:[9,10],Plums:[8,10],Mushrooms:[8,11],Apple:[8,11],Pear:[8,10],Cucumber:[6,9],Rye:[7,9],Oats:[8,10],Orange:[11,2]}
+  const seasonal=k=>{
+   if(!windows[k])return dept(stock[k])===0&&(month<4||month===12)?1:0
+   const [a,b]=windows[k]
+   return (a>b?month>=a||month<=b:month>=a&&month<=b)?-1:2
+  }
+  const price=k=>Math.max(1,stock[k].price+strain+seasonal(k)+(day+stock[k].j)%3-1+(/^(Coffee|Cocoa|Tea|Chocolate|Orange)$/.test(k)?strain:0))
+  const limit=k=>ship?8:Math.max(0,Math.max(/^(Rye|Flour|Potatoes)$/.test(k)?1:0,6+((day*7+stock[k].j*3+stock[k].i)%6+6)%6-strain*2-seasonal(k)*2)-(sold[k]||0))
+  return {price,seasonal,limit}
+}
+export function todayProduce(s){
+ const {price,limit,seasonal}=market(s)
+ const fresh=Object.keys(stock).filter(k=>seasonal(k)<0&&limit(k))
+ const rows=fresh.length?fresh:Object.keys(stock).filter(k=>limit(k)&&dept(stock[k])===0)
+ const key=rows[Math.abs(s.day)%rows.length]
+ return key&&{name:label(key),price:price(key),left:limit(key),fresh:!!fresh.length,key}
+}
 export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,money,save,log,toast,serve,table}){
  const art=(row,c)=>{c.className='inventoryArt';row.prepend(c)}
  let shopping
@@ -129,17 +151,8 @@ export function pantry({travelToGrocer,state,show,add,btn,close,give,adjust,qty,
  }
  function supply(ship=false){
   const s=state(),order={},day=s.day
-  const date=service(s).d,month=Number(date.slice(5,7)),wartime=date>='1914-08-01'&&date<'1918-11-12'
-  const strain=wartime?(date>='1917'?3:date>='1916'?2:1):0
   const sold=((s.market??={})[day]??={})
-  const windows={Cherries:[6,7],Strawberries:[5,7],Currants:[6,8],Gooseberries:[6,8],Asparagus:[4,6],Peas:[6,8],Grapes:[9,10],Plums:[8,10],Mushrooms:[8,11],Apple:[8,11],Pear:[8,10],Cucumber:[6,9],Rye:[7,9],Oats:[8,10],Orange:[11,2]}
-  const seasonal=k=>{
-   if(!windows[k])return dept(stock[k])===0&&(month<4||month===12)?1:0
-   const [a,b]=windows[k]
-   return (a>b?month>=a||month<=b:month>=a&&month<=b)?-1:2
-  }
-  const price=k=>Math.max(1,stock[k].price+strain+seasonal(k)+(day+stock[k].j)%3-1+(/^(Coffee|Cocoa|Tea|Chocolate|Orange)$/.test(k)?strain:0))
-  const limit=k=>ship?8:Math.max(0,Math.max(/^(Rye|Flour|Potatoes)$/.test(k)?1:0,6+((day*7+stock[k].j*3+stock[k].i)%6+6)%6-strain*2-seasonal(k)*2)-(sold[k]||0))
+  const {seasonal,limit,price}=market(s,ship)
   let settled=false
   if(ship&&!s.ship)return
   show(ship?L('军官厨房','Officers’ galley'):L('港湾杂货行 · Am Hafen','Kolonialwaren am Hafen'),'bag')

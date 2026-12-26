@@ -1,4 +1,8 @@
 const familiarZh={
+ 'Falkensee! How have you been?':'法尔肯西！近来好吗？',
+ 'I nearly walked straight past you.':'差点就这么从您身边走过去了。',
+ 'Good to see you again.':'很高兴又见到您了。',
+ 'Our old bench is still here.':'我们从前坐的那张长椅还在。',
  'I was just about to look for you.':'我刚要去找您呢。',
  'Have you a moment before the next watch?':'下一更之前，您有空吗？',
  'There is still some hot milk.':'牛奶还热着呢。',
@@ -19,17 +23,9 @@ const familiarZh={
 import {service,available,shoreGuest} from './service.js'
 import {L} from './journal.js'
 import {linesDE} from './speech.js'
-// Possible visits, selected for the game. None of these dates is an assertion
-// that an officer's private leave book survives or records a personal visit.
-const windows={
- captain:[['1915-06-10','1915-06-24'],['1915-07-12','1915-07-24'],['1916-03-12','1916-03-19'],['1916-05-03','1916-05-14'],['1916-08-06','1916-09-25'],['1917-04-06','1917-04-23'],['1917-07-21','1917-08-06']],
- hagedorn:[['1915-06-10','1915-06-24'],['1915-07-12','1915-07-24'],['1916-03-12','1916-03-19'],['1916-11-10','1916-11-17'],['1917-09-08','1917-09-17'],['1918-04-02','1918-04-08']],
- officer:[['1916-08-14','1916-08-24']]
-}
-export const eligible=(s,id)=>{
- const q=service(s)
- return !q[id]&&!q.voyage&&q.port==='Wilhelmshaven'&&s.visits.includes(id)&&!!windows[id]?.some(([a,b])=>q.d>=a&&q.d<=b)
-}
+import {uprising,shuttered} from './harbour81.js'
+import {eligible,windows} from './service.js'
+export {eligible}
 const pools={
  captain:[
  ['Zeit für eine Runde am Kai, Falkensee?','Time for a turn along the quay, Falkensee?'],
@@ -93,7 +89,7 @@ export function shoreLife(api){
  const officerIDs=['captain','hagedorn','officer']
  const replyKeys={captain:['walk','showSketch','plans'],officer:['moment','pencil','walk'],hagedorn:['moustache','wind','cloud']}
  const introductions={
-  captain:['Falkensee! Wie geht es Ihnen auf dem neuen Schiff?','Falkensee! How are you getting on aboard your new ship?'],
+  captain:['Falkensee! Wie geht es Ihnen?','Falkensee! How have you been?'],
   hagedorn:['Sie erkennen mich noch? Sogar mit dem neuen Schnurrbart?','You still recognise me? Even with the new moustache?'],
   officer:['Da sind Sie ja. Ich habe Ihnen einen Platz freigehalten.','There you are. I saved you a seat.']
  }
@@ -230,7 +226,7 @@ export function shoreLife(api){
    hagedorn:[['books','Sehen wir nach, was der Buchhändler bekommen hat?','去看看书店到了什么新书？','Shall we see what came in at the bookshop?'],['bakery','Sie wählen heute das Gebäck.','今天由您来挑点心。','You choose the pastries today.'],['stamp','Welche Ansicht schicken wir nach Hause?','我们挑张什么风景寄回家？','Which view shall we send home?']],
    officer:[['bakery','Vielleicht gibt es noch ein Stück Sahnetorte für uns.','也许还剩一块奶油点心，咱们分着吃。','Perhaps there’s a pastry left for us to share.'],['books','Suchen wir zusammen ein Buch aus?','一起挑本书吗？','Shall we choose a book together?'],['music','Hören wir uns die neue Platte an?','去听听新到的唱片？','Shall we try the new record?'],['rest','Im Garten ist noch eine Bank frei.','花园里还有张空长椅。','There’s a free bench in the garden.']]
   }
-  const options=(routes[p.id]||[]).filter(([id])=>get(id)&&!get(id).hidden&&available(s,id))
+  const options=(routes[p.id]||[]).filter(([id])=>get(id)&&!get(id).hidden&&available(s,id)&&!(uprising(q.d)&&shuttered.includes(id)))
   if(!options.length)return
   const route=pick('outing'+p.id,options)
   const [target,de,zh,en]=route
@@ -249,12 +245,15 @@ export function shoreLife(api){
    btn('Leave',close);return
   }
   if(faces.familiarAside({...p,room:place},()=>reception(p)))return
-  const line=visiting?introductions[p.id]:pick(p.id,pools[p.id])
+  const line=visiting?pick('reunion'+p.id,[introductions[p.id],
+   ['Fast wäre ich an Ihnen vorbeigelaufen.','I nearly walked straight past you.'],
+   ['Schön, Sie wiederzusehen.','Good to see you again.'],
+   ['Unsere alte Bank steht noch da.','Our old bench is still here.']]):pick(p.id,pools[p.id])
   faces.line({...p,room:place},asLine(line),false,'Happy')
   api.respond(p,visiting?p.id:replyKeys[p.id][pools[p.id].indexOf(line)])
   outing(p)
-  if(!q.voyage)btn('Invite for coffee',()=>coffee(p),'Café Möwe')
-  else btn('Walk to the wardroom',()=>go(get('mess')))
+  if(!q.voyage&&!uprising(q.d))btn('Invite for coffee',()=>coffee(p),'Café Möwe')
+  else if(q.hull)btn('Walk to the wardroom',()=>go(get('mess')))
   chooseCompany(p);btn('Take your leave',close)
  }
  // The caller actually walks the same navigation grid, then waits nearby.

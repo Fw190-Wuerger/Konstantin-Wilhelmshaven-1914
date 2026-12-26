@@ -56,7 +56,7 @@ const heading=(dx,dz,yaw,previous)=>{
  const side=previous==='left'||previous==='right'
  return Math.abs(a)>Math.abs(b)*(side?.88:1.12)?a<0?'left':'right':b<0?'back':'front'
 }
-export function rovingOfficers({day=()=>0,people,anchors,nav,time,forced=()=>false,ship=()=>'',ashore=()=>false}){
+export function rovingOfficers({day=()=>0,people,anchors,nav,time,forced=()=>false,ship=()=>'',ashore=()=>false,stopFor=()=>null}){
  const states=people.map((p,i)=>({p,i,queue:[],cursor:i?5:1,phase:i*2,wait:2+i,transfer:null,flipped:false,dir:'front'}))
  const tracked=p=>states.some(r=>r.p===p)
  const original=new Map(people.map(p=>[p.id,{x:p.x,z:p.z,deck:p.deck}]))
@@ -74,7 +74,7 @@ export function rovingOfficers({day=()=>0,people,anchors,nav,time,forced=()=>fal
    const deck=!ashore(r.p.id)&&(forced(r.p.id)||dutyZone(r.p.id,minutes,day())),base=original.get(r.p.id)
    const same=deck===base.deck
    place(r,same?base:deck?GANGWAY:PIER)
-   r.queue=[];r.cursor=r.i?5:1;r.wait=2+r.i;r.transfer=null;r.phase=0;r.dir='front';r.p.a.dir='front'
+   r.stop=null;r.queue=[];r.cursor=r.i?5:1;r.wait=2+r.i;r.transfer=null;r.phase=0;r.dir='front';r.p.a.dir='front'
   }
  }
  function next(r){
@@ -101,8 +101,16 @@ export function rovingOfficers({day=()=>0,people,anchors,nav,time,forced=()=>fal
    // A time jump requests a new destination, not a discontinuous teleport.
    if(desired!==p.deck&&r.transfer!==desired){
     const gate=p.deck?GANGWAY:PIER
-    r.queue=nav.path(p.x,p.z,gate.x,gate.z)||[];r.transfer=desired;r.wait=0
+    r.stop=null;r.queue=nav.path(p.x,p.z,gate.x,gate.z)||[];r.transfer=desired;r.wait=0
    }else if(desired===p.deck&&r.transfer!==null){r.transfer=null;r.queue=[];r.wait=.5}
+   // Follow the same grid as ordinary walks. An approach or an invitation
+   // may interrupt a break. Never hold the NPC across a watch change.
+   const stop=r.transfer===null?stopFor(p.id,minutes):null
+   if(stop!==r.stop&&r.transfer===null){
+    if(r.stop){r.queue=[];r.wait=0}
+    r.stop=stop
+    if(stop){r.wait=0;r.queue=[]}
+   }
    if(!r.queue.length){
     r.wait-=dt
     if(r.wait<=0){
@@ -114,6 +122,12 @@ export function rovingOfficers({day=()=>0,people,anchors,nav,time,forced=()=>fal
        const q=nav.path(p.x,p.z,gate.x,gate.z)
        if(q?.length)r.queue=q;else{r.transfer=null;r.wait=4}
       }
+     }else if(stop&&anchors.has(stop)){
+      const a=anchors.get(stop)
+      if(Math.hypot(p.x-a.x,p.z-a.z)>1.85){
+       r.queue=nav.path(p.x,p.z,a.x,a.z,1.25)||[]
+       if(!r.queue.length)r.wait=5
+      }else r.wait=3
      }else if(!next(r))r.wait=2.5
     }
    }

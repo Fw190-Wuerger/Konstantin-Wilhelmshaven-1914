@@ -326,6 +326,7 @@ export function coffeeHouse(api){
   const first=v.sips===1,d=v.order[0],milk=d.drink=='milk',both=v.pair
   const pearl=!first&&d.sweet==='pearl'
   if(!first&&d.sweet)api.sweet?.(false)
+  if(first)grant(state(),'coffee')
   if(first&&/milk|coffee/.test(d.drink))api.coffee?.()
   if(pearl){pearlBite(state(),v.shared);faces.react('Happy')}
   if(first)api.progress('sip')

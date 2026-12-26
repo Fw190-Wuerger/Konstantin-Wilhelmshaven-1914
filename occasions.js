@@ -1,3 +1,4 @@
+import {copies,reply} from './correspondence.js'
 import {grant} from './feelings.js'
 import {dayCard} from "./collage.js"
 import {L,tr,discover} from './journal.js'
@@ -48,14 +49,19 @@ export function occasions(api){
   const s=state()
   show(L('信件与心愿','Letters & wishes'),'book')
   const list=Object.keys(s.birthdays||{}).filter(y=>s.birthdays[y].letter!=='waiting'&&y+'-01-21'<=worldDate(s)).sort().reverse()
-  const mail=post.map(([id,name,body],i)=>({name,body,day:s.incidents?.['post'+i]})).filter(m=>m.day!=null&&m.day<=s.day).sort((a,b)=>b.day-a.day)
-  for(const m of mail)add('<details class="paperEntry familyLetter noTranslate"><summary>'+worldDate(m)+' · '+tr(m.name)+'</summary><p>'+tr(m.body)+'</p></details>')
-  if(!list.length&&!mail.length)add('<p>'+L('还没有收进来的信。','No letters filed yet.')+'</p>')
+  const mail=post.map(([id,name,body],i)=>({name,body,i,day:s.incidents?.['post'+i]})).filter(m=>m.day!=null&&m.day<=s.day).sort((a,b)=>b.day-a.day)
+  copies(s,add)
+  for(const m of mail){
+   const entry=add('<details class="paperEntry familyLetter noTranslate"><summary>'+worldDate(m)+' · '+tr(m.name)+'</summary><p>'+tr(m.body)+'</p></details>')
+   reply(api,'post'+m.i,entry)
+  }
+  if(!list.length&&!mail.length&&!Object.values(s.outbox||{}).some(m=>m.day<=s.day))add('<p>'+L('还没有收进来的信。','No letters filed yet.')+'</p>')
   for(const y of list){
    const a=s.birthdays[y],b=birthdays[y]
    add('<h3 class="inkYear">'+y+'</h3>')
    const item=add('<details class="paperEntry familyLetter noTranslate"><summary>'+y+' · '+L('父亲的信','From Father')+'</summary>'+letterText(y)+'<p></p></details>')
    item.lastChild.textContent=a.wish?L('心愿　','Wish　')+a.wish:''
+   reply(api,'family'+y,item)
   }
   btn('Leave',close)
  }
@@ -77,7 +83,7 @@ export function occasions(api){
    discover(s,'birthdayPost','父亲每年都给他写生日信。','His father writes every birthday.',api)
    save();btn(L('收进信匣','File the letter'),close);btn(L('翻看旧信','Earlier letters'),archive)
   },y).classList.add('hot')
-  if(Object.keys(state().incidents||{}).some(k=>k.startsWith('post'))||Object.keys(state().birthdays||{}).some(y=>state().birthdays[y].letter!=='waiting'))btn(L('信件与心愿','Letters & wishes'),archive)
+  if(state().outbox||Object.keys(state().incidents||{}).some(k=>k.startsWith('post'))||Object.keys(state().birthdays||{}).some(y=>state().birthdays[y].letter!=='waiting'))btn(L('信件与心愿','Letters & wishes'),archive)
  }
  function party(){
   const s=state(),q=service(s),year=+q.d.slice(0,4),b=birthdays[year]

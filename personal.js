@@ -68,6 +68,9 @@ export function closeDay(s,w){
  const air=pick(sky[w]||sky.overcast,Math.floor(s.day/3))
  if(a.cooked)subjects.unshift(L('我做了','I made ')+a.cooked+pick(['。围裙上还留着一点香气。|. I can still smell it on my apron.','。下回还想照这个做法试试。|. I think I’ll make it this way again.','。装盘时，我才发现自己一直哼着曲子。|. I caught myself humming as I dished it up.']))
  if(a.sharedDish)subjects.unshift(L('我把','I shared ')+a.sharedDish+L('分了出去。一起吃，时间过得真快。','. The time passed quickly.'))
+ if(s.fineDays?.[s.day]&&!quiet&&!echo)subjects.push(pick(['今天倒有一会儿，正好能做自己想做的事。|I had a little time for just what I wanted today.','明天若也能空出这么一会儿就好了。|I hope I have a little time like that tomorrow.','这点空闲，比我想的还要好。|I enjoyed those few minutes more than I expected.']))
+ if(a.card)subjects.unshift(L('今天给父亲寄了张明信片。','I sent Father a postcard today.'))
+ if(a.posted)subjects.unshift(L('我把回信寄出去了。','I sent my reply.'))
  if(a.detail)subjects.unshift(a.detail)
  const focus=subjects.slice(0,2).join(' ')
  const text=[...(s.day%2?[air,focus]:[focus,air]),pick(after,Math.floor(s.day/2))].filter(Boolean).join(' ')
@@ -111,16 +114,16 @@ const actions={
  read:['go:book:0 go:book:1 go:book:1 go:book:1 go:book:1 go:book:0','只看一页。|Just one page.']
 }
 let next=12000,start=0,frames=[],last=''
-export function ambient(s,t,room,busy,hasBook){
+export function ambient(s,t,room,busy,hasBook,w){
  if(busy||s.onWatch||afterDawn(s)){frames=[];next=Math.max(next,t+5500);return}
  if(t<next)return
  next=t+15000+Math.random()*21000
- const {quiet,night,tired,echo}=personal(s)
+ const {quiet,night,tired,echo}=personal(s,w)
  const strain=pressure(s)
  const pool=strain?({alert:['window','cuff','stare'],spent:['stare','yawn','window'],loss:['stare','window','stare']})[strain.kind]:quiet||echo?['stare','cuff']:['watch','cuff','hair','stare']
  if(room)pool.push('window')
  if(night||tired)pool.push('yawn','yawn','yawn')
- if(hasBook&&!tired&&!quiet&&!strain)pool.push('read','read')
+ if(hasBook&&!tired&&!quiet&&!strain)pool.push(...Array(room&&['rain','snow'].includes(w)?5:2).fill('read'))
  if(room==='cafe'&&s.coffee?.seated&&['milk','coffee'].includes(s.coffee?.order?.[0]?.drink)&&s.coffee?.served&&!s.coffee.sips)pool.push('coffee')
  const choices=pool.filter(x=>x!==last)
  last=choices[Math.floor(Math.random()*choices.length)]
@@ -146,7 +149,7 @@ export function ambient(s,t,room,busy,hasBook){
 export function idleFrame(t){return frames[Math.floor((t-start)/380)]}
 export function sweet(s,bought,faces){
  const k=bought?'boxes':'bites',n=s[k]=(s[k]||0)+1
- if(!bought)observe(s,'ate')
+ if(!bought){grant(s,'sweet');s.recentMeal={day:s.day,kind:'cake'};observe(s,'ate')}
  const text=s.mood<35?L('慢慢吃。','Slowly.'):tr((bought?['还是这个。|The usual.','这次，包好一点。|Wrap it carefully this time.','Ach, sehr schön. 啊，真不错。|Ach, sehr schön. Oh, how nice.']:['嗯。就是这个味道。|Mm. Just as I remember.','再切小一点。|Smaller bites.','Qué bien. 真好。|Qué bien. Lovely.','Nur noch ein bisschen. 再吃一点嘛。|Nur noch ein bisschen. Just a little more.'])[(n-1)%(bought?3:4)])
  if(s.mood>=35&&!subdued(s))faces.react(n%3?'Happy':'Shy')
  queueMicrotask(()=>bubble(text))

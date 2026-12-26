@@ -1,3 +1,7 @@
+import {reply} from './correspondence.js'
+import {bulletin,heading} from './dispatch.js'
+import {listen} from './wishes.js'
+import {roster} from './rounds.js'
 import {register} from './fleet-records.js'
 import {pantry,ingredientName} from './pantry.js'
 import {privateThought} from './reflection.js'
@@ -281,7 +285,10 @@ function inviteCoffee(p){
  btn('Perhaps later',close)
 }
 function freeHands(){if(S.companion?.mode==='hand'&&companions?.id)companions.attach(companions.id,'follow')}
-const planner=daybook({state:()=>S,show,add,btn,save,adjust,log,clock,calendar,close,walk:(where,id)=>{
+function walkFromPage(where,id){
+ if(!id&&(inVilla||S.inPotsdam||S.onWatch))return
+ if(!get(where)||get(where).hidden)return
+ if(!id&&cafe.active&&where==='cafe')return close()
  if(cafe.active){
   if(where==='cafe'){close();return cafe.plan(id)}
   if(S.coffee.served&&(S.coffee.sips<2||S.coffee.queue?.length)){
@@ -292,7 +299,12 @@ const planner=daybook({state:()=>S,show,add,btn,save,adjust,log,clock,calendar,c
  }
  if(cabinRoom.active&&where==='berth'){close();return cabinRoom.plan(id)}
  go(get(where))
-}})
+}
+function daily(){
+ bulletin(S,life.weather(),{show,add,btn,save,get,walk:walkFromPage,mail:fest.archive})
+ menuHere=daily
+}
+const planner=daybook({state:()=>S,show,add,btn,save,adjust,log,clock,calendar,close,walk:walkFromPage,daily,heading})
 const progress=planner.progress
 const relation=(...args)=>life?.relationship(...args)
 const historyBook=chronicle({state:()=>S,show,add,btn,save,close:backPage,toast})
@@ -564,6 +576,7 @@ function journal(page=0){
   link(today,L('私人日记','Private diary'),writeDiary,'✎')
   link(today,'Day plan',planner.open,planner.count()+'/4')
 
+  link(today,heading(S),daily)
   link(today,'Pocket ledger',life.economy,money(S.cash)+' M')
   scapaLink()
   section(L('今日记录','Today’s log'))
@@ -643,6 +656,8 @@ function condition(){
  modal.classList.add('personalPage')
  inside.querySelector('header h2').insertAdjacentHTML('afterend','<small lang="de">PERSÖNLICHER ZUSTAND</small>')
  const {lines}=personal(S,life.weatherKey())
+ const ideas=listen(S,life.weatherKey(),life.seasonKey())
+ if(ideas.length)lines[6][1]=ideas[0]
  const sheet=add('<section class="conditionSheet"></section>')
  const date=document.createElement('time')
  date.textContent=service(S).d+'　·　'+clock();sheet.append(date)
@@ -681,12 +696,13 @@ function uniform(){
 }
 function carry(item){
  if(S.orca==='hold'&&item!=='orca')S.orca='bag'
- if(item==='orca')S.orca='hold'
+ if(item==='orca'){S.orca='hold';grant(S,'orca')}
  if(item)noticeObject(item)
  if(item)freeHands();meal=null;faces.bite(null);S.hand=item;lastDir='front';close()
  toast(item?'In hand · '+names[item]:'Hands free')
 }
 function eat(item,stats=foods[item]){
+ if(item==='cup')grant(S,'coffee')
  S.recentMeal={day:S.day,kind:item}
  recover(S,15,service(S).d);observe(S,'ate',item)
  noticeObject(item)
@@ -957,6 +973,7 @@ function interact(p){
  if(uprising(service(S).d)&&shuttered.includes(p.id)){show(p.name,'book');add('<p>'+L('卷帘门拉下了。门缝里夹着一张被雨打湿的停业通知。','Shutters down. A rain-soaked closure notice is caught in the door.')+'</p>');btn('Back',close);return}
  if(/^duty[0-5]$/.test(p.id))return rounds(p,S,show,add,btn,close)
  if(!S.life?.errands||!Object.entries(S.life.errands).some(([key,r])=>r.day===S.day&&r.stage===1&&['news','books','post','stamp','cafe'].includes(p.id)))nights.visit(p.id)
+ if(p.id!=='post')grant(S,p.id==='rest'?'gardenBench':p.id)
  noticeObject(p.id)
  if(roam.tracked(p))p.a.face(p.a.dir,0,false)
  if(p.id!=='dog')relation(p.id,'greeting',1,'Met on the daily rounds.')
@@ -1087,11 +1104,19 @@ function interact(p){
   const fishMenu=btn('Fish market menu',()=>orderAt('fish'),'Eat or pack')
   fishMenu.classList.add('hot');markAction(fishMenu,'fish');break
  case 'post':
-  talk(has('sent')?'The last collection has gone. Your card is on its way to Bremen.':'The letter box stands beneath the post office windows. You need a postcard and a stamp.')
+  talk(has('sent')?L('邮筒在窗下。','The postbox is beneath the window.'):'The letter box stands beneath the post office windows. You need a postcard and a stamp.')
   if(!has('sent')){
    if(!qty('Postcard'))btn('Go to the postcard stall',()=>go(get('stamp')))
    if(!qty('Postage stamp'))btn('Find a stamp',()=>go(get('news')))
-   if(qty('Postcard')&&qty('Postage stamp'))for(let t of ['The water is very blue today.','I found a café you would like.'])btn('“'+t+'”',()=>{give('Postcard',-1);give('Postage stamp',-1);record('sent','To Bremen, with love. “'+t+'”');finish('Postcard sent to Bremen.',10,0,0,8)})
+   if(qty('Postcard')&&qty('Postage stamp'))for(let t of ['The water is very blue today.','I found a café you would like.'])btn('“'+t+'”',()=>{give('Postcard',-1);give('Postage stamp',-1);grant(S,'post');record('sent','To Bremen, with love. “'+t+'”');finish('Postcard sent to Bremen.',10,0,0,8)})
+  }else{
+   menuHere=()=>interact(p)
+   if(!S.outbox?.['card'+S.day]){
+    if(!qty('Postcard'))btn(L('去文具店挑明信片','Choose a postcard at the stationer’s'),()=>go(get('paperShop')))
+    if(!qty('Postage stamp'))sell(L('买一张邮票','Buy a stamp'),5,()=>{give('Postage stamp');save();interact(p)})
+    reply({state:()=>S,add,show,btn,save,backPage},'card'+S.day,inside)
+   }else add('<p>'+L('今天的明信片已经寄出了。','Today’s card has gone out.')+'</p>')
+   btn(L('信件与心愿','Letters & wishes'),fest.archive)
   }break
  case 'news': case 'stamp':
   talk(p.id=='news'?'“Evening papers! Stamps, too. Say, have you any photographs for our window?”':'“The bridge is our best seller. This one is a view from the south bank.”')
@@ -1149,7 +1174,14 @@ const cols=170,rows=275,N=cols*rows,walkable=new Uint8Array(N),gx=i=>(i%cols)*.4
 for(let i=0;i<N;i++)walkable[i]=open(gx(i),gz(i))?1:0
 const nav=gridNavigator({cols,rows,walkable,gx,gz})
 const anchors=new Map(points.map(p=>[p.id,{x:p.x,z:p.z}]))
-const roam=rovingOfficers({day:()=>S.day,people:[get('officer'),get('captain'),get('hagedorn')],anchors,nav,time:()=>S.time,ashore:id=>shoreGuest(S,id),forced:id=>!!service(S).voyage||id==='officer'&&!S.visits.includes('officer'),ship:()=>posting(S)})
+let rosterKey,breaks=[]
+function stopFor(id,t){
+ const key=[S.day,Math.floor(t),companions?.id,S.visits.includes('officer'),Object.keys(S.shoreVisitors||{}).join()].join('/')
+ if(rosterKey!==key){rosterKey=key;breaks=roster(S)}
+ const a=breaks.find(b=>b.id===id)
+ return a&&t>=a.start-10&&t<a.end?a.stop:null
+}
+const roam=rovingOfficers({stopFor,day:()=>S.day,people:[get('officer'),get('captain'),get('hagedorn')],anchors,nav,time:()=>S.time,ashore:id=>shoreGuest(S,id),forced:id=>!!service(S).voyage||id==='officer'&&!S.visits.includes('officer'),ship:()=>posting(S)})
 companions=walkingCompanion({state:()=>S,get,nav,open,tracked:roam.tracked,onRelease:roam.release,save,create:p=>G.add(p.id,p.x,p.z)})
 import {interval} from './intervals.js'
 let nextNote=0
@@ -1293,7 +1325,9 @@ function syncWorld(force=false){
  people.find(x=>x[0]==='officer')[1]=matthias.name
  matthias.pin.title=matthias.name
  const visitsExpired=before&&Object.values(S.shoreVisitors||{}).some(day=>day===dayFromDate(before.d))
- const transfer=interned(S)!==(before?.voyage?.[2]==='Scapa Flow')||force||visitsExpired||!before||q.hull!==before.hull||!!q.voyage!==!!before.voyage||q.officer!==before.officer||q.hagedorn!==before.hagedorn
+ rosterKey=null
+ const visitorChange=['officer','captain','hagedorn'].some(id=>get(id).hidden===!!available(S,id))
+ const transfer=visitorChange||interned(S)!==(before?.voyage?.[2]==='Scapa Flow')||force||visitsExpired||!before||q.hull!==before.hull||!!q.voyage!==!!before.voyage||q.officer!==before.officer||q.hagedorn!==before.hagedorn
  if(before&&q.d!==before.d){
   delete S.celebrate
   const day=$('dawn')
@@ -1555,12 +1589,14 @@ function tick(t){
   requestAnimationFrame(tick);return
  }
  modalFrame=-Infinity;modalMode=''
- advance(dt/6);syncWorld();if(S.cryScene)nights.breakdown();if(!modal.open)historyBook.tick();if(!modal.open)fest.tick();if(!modal.open&&!goal&&!route.length&&!cabinRoom.resting)nights.tick();if(modal.open){requestAnimationFrame(tick);return}
+ advance(dt/6);syncWorld()
+ if(S.time>=360&&S.dayWishes?.day!==S.day)listen(S,life.weatherKey(),life.seasonKey())
+ if(S.cryScene)nights.breakdown();if(!modal.open)historyBook.tick();if(!modal.open)fest.tick();if(!modal.open&&!goal&&!route.length&&!cabinRoom.resting)nights.tick();if(modal.open){requestAnimationFrame(tick);return}
  if(t>nextNote&&!goal&&!route.length&&!meal&&!S.hand&&!cafe.active&&!messRoom.active&&!cabinRoom.active&&!companions.id){
   nextNote=t+45000
   const note=interval(S,life.weatherKey());if(note){log(note);toast(note);save()}
  }
- ambient(S,t,cafe.active?'cafe':cabinRoom.active?'cabin':messRoom.active?'mess':'',modal.open||goal||route.length||S.hand||meal||S.companion?.mode==='hand'||t<saluteUntil||S.onWatch||S.cryMinutes>0||cabinRoom.resting||joy.some(Boolean)||Object.values(keys).some(Boolean),!!S.lastOwnedBook&&qty(S.lastOwnedBook))
+ ambient(S,t,cafe.active?'cafe':cabinRoom.active?'cabin':messRoom.active?'mess':'',modal.open||goal||route.length||S.hand||meal||S.companion?.mode==='hand'||t<saluteUntil||S.onWatch||S.cryMinutes>0||cabinRoom.resting||joy.some(Boolean)||Object.values(keys).some(Boolean),!!S.lastOwnedBook&&qty(S.lastOwnedBook),life.weatherKey())
  const weather=life.update(t,!goal&&!route.length);paintWeather(weather,t,cafe.active||cabinRoom.active||messRoom.active)
  G.setNpcCap(npcCap(S.day),worn.officerRank);roam.tick(dt,t,S.time,S.yaw,S,goal||(cafe.active&&S.coffee?.pair?get(S.coffee.guest||'officer'):null),cabinRoom.active||cafe.active||messRoom.active,companions.id)
  friends.tick(dt,cabinRoom.active||cafe.active||messRoom.active,!goal&&!route.length,companions.id)

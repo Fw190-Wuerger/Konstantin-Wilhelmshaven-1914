@@ -66,8 +66,11 @@ export function request(s,id){
  s.wanted={id,left:90}
 }
 export function grant(s,id){
- if(s.wanted?.id!==id||s.wanted.left<=0)return
- delete s.wanted
+ const asked=s.wanted?.id===id&&s.wanted.left>0
+ const today=s.dayWishes?.day===s.day&&s.dayWishes?.ids?.includes(id)&&!s.fineDays?.[s.day]
+ if(!asked&&!today)return
+ if(asked)delete s.wanted
+ if(today)(s.fineDays??={})[s.day]=id
  s.mood=Math.min(100,s.mood+3)
  if(s.mood>=35&&!s.cryMinutes&&!s.dawnRest)s.smallSmile=2
 }

@@ -33,6 +33,7 @@ const library=[
  ['Frédéric Chopin','Nocturnes · Op. 9',L('钢琴谱 · 夜曲三首。','Piano score · Three nocturnes.')],
  ['J. S. Bach','Das Wohltemperierte Klavier I',L('钢琴谱 · 前奏曲与赋格。','Keyboard score · Preludes and fugues.')]
 ]
+export const windowBook=s=>library[Math.abs(s.day)%library.length]
 const keepsakes=['Brass compass charm','Enamel anchor pin','Painted wooden lighthouse','Jade Bay postcard set','Porcelain coffee cup','Pressed flower bookmark','Ship in a bottle','Brass pencil holder']
 const musicGifts=['Blank music manuscript','Decorated record sleeve','Pitch pipe']
 const editions=['Porcelain blossom brooch','Painted folding fan','Copper maple leaf','Red wool scarf','Straw Christmas star','Lucky horseshoe','Birthday parcel']
@@ -157,12 +158,13 @@ export function highStreet(api){
    if(!toggle.disabled)line.textContent=v.blocked?L('唱片没放起来，再按一下播放。','Press play to try again.'):localize(v.track?.title||'')
   }})
   player.enter()
-  for(const track of recordings){
+  const featured=recordings[Math.abs(Math.floor(state().day/7))%recordings.length]
+  for(const track of [featured,...recordings.filter(r=>r!==featured)].filter(Boolean)){
    const row=btn(track.title,()=>{
     toggle.disabled=false
     player.select(track)
     for(const el of row.parentNode.querySelectorAll('.disc'))el.classList.toggle('hot',el===row)
-   },track.detail)
+   },(track===featured?L("本周推荐 · ","This week · "):"")+track.detail)
    row.classList.add('disc')
   }
   btn('Back to the music shop',back);btn('Leave',close)
@@ -409,8 +411,10 @@ export function highStreet(api){
   show('Buchhandlung','book','',true)
   bookArt()
   add('<p>'+L('店里的书随意翻阅。想带走的话，每本 0.55 马克。','Read any book here. A clothbound copy costs 0.55 M.')+'</p>')
-  for(const v of library){
+  const selected=windowBook(state())
+  for(const v of [selected,...library.filter(b=>b!==selected)]){
    let [by,n]=v
+   if(v===selected)by=L('今日选书 · ','Today’s pick · ')+by
    btn(n,()=>reading(v),by+(qty(n)?L(' · 已购',' · Owned'):'')).prepend(itemArt(n))
   }
   btn(L('到窗边看看','Watch the harbour'),()=>windowView())

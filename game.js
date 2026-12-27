@@ -7,7 +7,7 @@ import {pantry,ingredientName} from './pantry.js'
 import {privateThought} from './reflection.js'
 import {lived,recall,recover,grant,skipRest} from './feelings.js'
 import {placeArt,development,latestRelease} from './paper.js'
-import {mountClock,landing,nextMonth,nextDate} from "./almanac.js"
+import {mountClock,rollDay,landing,nextMonth,nextDate} from "./almanac.js"
 import {personal,closeDay,observe,ambient,idleFrame,labelBubble,bubble,sweet} from './personal.js'
 import {birthdayItems as datedItems} from './insignia.js'
 import {markAction,symbolFor} from './interaction-art.js'
@@ -41,7 +41,7 @@ import {darkroom,expose,grade} from './light.js'
 import {highStreet} from './shops.js'
 import {deckActivity,hagedornTalk,historyLinks} from './visits.js'
 import {achievementBook,pearlBite} from './achievements.js'
-import {profile,jumpDate,jumpWorldDate,nextWorldDay,worldFirst,worldLast,dayFromDate} from './profile.js'
+import {profile,jumpDate,jumpWorldDate,worldFirst,worldLast,dayFromDate} from './profile.js'
 import {portrait as bustPortrait} from './face.js'
 import {npcCap,companionMode,walkingCompanion} from './companions.js'
 import {daybook} from './daybook.js'
@@ -108,14 +108,14 @@ const points=[
  return {id,name,x,z,kind,tag,a,pin,deck}
 })
 
-const init=()=>({x:0,z:0,yaw:-.58,pitch:.63,zoom:1,mood:85,energy:74,cash:520,time:870,day:dayFromDate(worldFirst),dist:0,visits:[],done:[],bag:{'Milk chocolate':1,'Sketchbook':1,'Pocket camera':1},notes:[],muted:false,dailyHUD:true})
+const init=()=>({calendarSeed:Math.floor(Math.random()*4294967296),x:0,z:0,yaw:-.58,pitch:.63,zoom:1,mood:85,energy:74,cash:520,time:870,day:dayFromDate(worldFirst),dist:0,visits:[],done:[],bag:{'Milk chocolate':1,'Sketchbook':1,'Pocket camera':1},notes:[],muted:false,dailyHUD:true})
 let fresh=true
 let S=init(),album=[],canSave=true,awards
 let protectedSave=false
 try{
  const raw=localStorage.getItem('shore1914');fresh=!raw
  if(raw){const saved=JSON.parse(raw);if(!Number.isInteger(saved?.day)||!Number.isFinite(saved.time))throw Error('Bad calendar')
- S={...S,...saved};migrate(S)}else S.calendarVersion=1
+ S={...S,calendarSeed:0,...saved};migrate(S)}else S.calendarVersion=1
 }catch{canSave=false;protectedSave=true}
 try{album=JSON.parse(localStorage.getItem('shorePhotos')||'[]')}catch{canSave=false}
 if(album.some(row=>row[2]==null)){
@@ -173,24 +173,24 @@ function sound(freq=528,d=.09,v=.055,type='sine',delay=0){
 }
 let notice
 function toast(msg){if(typeof msg==='string'&&/^[（(〔]/.test(msg))return bubble(msg);clearTimeout(notice);$('toast').textContent=msg;$('toast').style.opacity=1;notice=setTimeout(()=>$('toast').style.opacity=0,2800)}
-function tomorrow(){
+function tomorrow(exact){
  const from=service(S).d
  closeDay(S,life.weatherKey())
  archiveDay(S)
  const prior=service(S),oldDay=S.day
- nextWorldDay(S)
+ rollDay(S,exact)
  switchSleep(S,prior,service(S),oldDay)
  if(from===service(S).d)return
  for(const k of ['summer','jutland','mutiny'])recall(S,k,service(S).d)
  midnight(S,service(S).d)
  historyBook.schedule(from)
 }
-function advance(amount){
+function advance(amount,exact=false){
  if(!Number.isFinite(amount)||amount<0)return
  while(S.time+amount>=1440){
   const step=1440-S.time
   lived(S,step,service(S).d);tears(S,step);S.griefMinutes=Math.max(0,(S.griefMinutes||0)-step)
-  amount-=step;S.time=1439;tomorrow();S.time=0
+  amount-=step;S.time=1439;tomorrow(exact);S.time=0
  }
  lived(S,amount,service(S).d);tears(S,amount)
  S.griefMinutes=Math.max(0,(S.griefMinutes||0)-amount)
@@ -532,9 +532,9 @@ const tasks=[
  ['sketch','Steel and sunlight',()=>!has('drawBridge')?['bridge','Sketch the bridge from its deck.']:!has('drawCrane')?['crane','Sketch the crane beside the shipyard.']:['officer','Show your sketches to the officer.']]
 ]
 function dossier(){profile({state:()=>S,show,add,btn,save,close,back:trail.length?backPage:stats,portrait:()=>bustPortrait(expression(S)?.name||'Calm',expression(S)?.v,'still','hero',worn),changeDate:date=>{if(!jumpDate(S,date))return false;save();return true}})}
-function changeCalendar(date,minute){
+function changeCalendar(date,minute,monthly=false){
  if(!jumpWorldDate({day:S.day},date))return false
- const from=service(S).d,oldTime=S.time,target=landing(S,date)
+ const from=service(S).d,oldTime=S.time,target=landing(S,date,monthly)
  if(!target)return false
  close()
  if(target!==from){
@@ -542,6 +542,7 @@ function changeCalendar(date,minute){
   archiveDay(S)
   S.time=target.endsWith('-01-21')&&!S.birthdays?.[target.slice(0,4)]?540:target==='1917-05-01'?1090:target===date?(minute??S.time):840
   const prior=service(S),oldDay=S.day
+  delete S.previousNight
   jumpWorldDate(S,target)
   switchSleep(S,prior,service(S),oldDay)
   skipRest(S,from,target,oldTime,S.time)
@@ -1420,7 +1421,7 @@ function time(page='clock'){
  const increment=afternoon=>{
   if(!allowed)return
   const minute=afternoon?840:480
-  advance(1440-S.time+minute);S.time=minute
+  advance(1440-S.time+minute,true);S.time=minute
   if(afternoon&&minute===840&&!(S.afternoons??={})[S.day]){
    S.afternoons[S.day]=true;S.energy=100;S.cash+=100;toast('A fresh afternoon · +1.00 M')
   }
@@ -1428,8 +1429,8 @@ function time(page='clock'){
  }
  btn(L('次日清晨','Next morning'),()=>increment(false),'08:00',!allowed)
  btn('Next afternoon',()=>increment(true),'14:00',!allowed)
- const month=nextMonth(S),goal=month>worldLast?worldLast:month,stop=landing(S,goal)
- btn(L('推进至下月','Next month'),()=>changeCalendar(goal,480),stop||'—',!stop||stop<=today).classList.add('hot')
+ const month=nextMonth(S),goal=month>worldLast?worldLast:month,stop=landing(S,goal,true)
+ btn(L('推进至下月','Next month'),()=>changeCalendar(goal,480,true),stop||'—',!stop||stop<=today).classList.add('hot')
  if(stop&&stop<month&&stop!=='1919-06-20')add('<small>'+L('推进至下月前，会先在这个日期停留。','The calendar will pause here before the next month.')+'</small>')
  if(service(S).voyage)btn('Passage options',passage,service(S).voyage[2])
  add('<p class="note">'+(S.freeDates?L('可直接选择日期。未度过的日子不会补写日记。','Choose any playable date. Skipped days have no diary entries.'):L('跨月时会在途中最早的重要事件或人物剧情停下。普通推进最晚可到 1919 年 6 月 20 日。','Month advances stop at the first important event or personal story, no later than 20 June 1919.'))+'</p>')

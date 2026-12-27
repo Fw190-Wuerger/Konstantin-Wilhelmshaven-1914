@@ -1,4 +1,5 @@
-import {service,chapters} from './service.js'
+import {dayFromDate,worldLast,nextWorldDay} from './profile.js'
+import {service,chapters,passages,windows,worldDate} from './service.js'
 import {L} from './journal.js'
 import {sequence} from './chronicle.js'
 import {episodes} from './chapters.js'
@@ -7,12 +8,64 @@ import {jobs} from './harbour81.js'
 const iso=date=>date.toISOString().slice(0,10)
 export const nextMonth=s=>iso(new Date(Date.UTC(+service(s).d.slice(0,4),+service(s).d.slice(5,7),1)))
 export const nextDate=s=>iso(new Date(Date.UTC(1914,5,s.day+1)))
-export function landing(s,goal){
+// Keep calendar dates real. Only normal overnight transitions follow the monthly rhythm.
+const fixed=new Set(['1915-08-23','1915-09-07','1916-09-08','1917-05-08','1917-06-30',
+ '1917-07-21','1918-09-01','1918-11-03','1918-11-10','1919-06-20',worldLast])
+for(const [,d] of sequence)fixed.add(d)
+for(const [d] of [...chapters,...jobs])fixed.add(d)
+for(const [a,b] of passages){
+ fixed.add(a)
+ if(b){
+  fixed.add(b)
+  if(dayFromDate(b)-dayFromDate(a)>2)fixed.add(iso(new Date((Date.parse(a)+Date.parse(b))/2)))
+ }
+}
+for(let y=1914;y<=1919;y++){
+ for(const md of ['01-01','01-21','12-24','12-25','12-31'])fixed.add(y+'-'+md)
+ if(y>=1918)fixed.add(y+'-11-05')
+}
+export function monthDays(s){
+ const [year,m]=worldDate(s).split('-').map(Number)
+ const start=dayFromDate(iso(new Date(Date.UTC(year,m-1,1))))
+ const end=Math.min(start+new Date(Date.UTC(year,m,0)).getUTCDate()-1,dayFromDate(worldLast))
+ const days=Array.from({length:end-start+1},(_,i)=>start+i)
+ const keep=new Set(days.filter(day=>day===start||fixed.has(worldDate({day}))))
+ let seed=(s.calendarSeed??0)^Math.imul(start,2654435761)
+ const noise=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ // Preserve a chance to visit during short leave windows.
+ for(const [a,b] of Object.values(windows).flat()){
+  const lo=dayFromDate(a),hi=dayFromDate(b)
+  if(lo<start||hi>end||[...keep].some(d=>d>=lo&&d<=hi))continue
+  const open=days.filter(day=>day>=lo&&day<=hi&&!service({day}).voyage)
+  if(open.length)keep.add(open[Math.floor(noise()*open.length)])
+ }
+ while(keep.size<Math.min(10,days.length)){
+  let best,score=-1
+  for(const d of days){
+   if(keep.has(d))continue
+   const distance=Math.min(end+1-d,...[...keep].map(k=>Math.abs(k-d)))
+   const value=distance*(.75+.5*noise())
+   if(value>score){score=value;best=d}
+  }
+  keep.add(best)
+ }
+ return [...keep].sort((a,b)=>a-b)
+}
+export function rollDay(s,exact=false){
+ const old=s.day
+ const next=exact?old+1:monthDays(s).find(d=>d>old)??dayFromDate(nextMonth(s))
+ do{nextWorldDay(s)}while(s.day<next&&s.day<dayFromDate(worldLast))
+ delete s.previousNight
+ if(s.day>old+1)s.previousNight={day:s.day,from:old}
+}
+
+export function landing(s,goal,monthly=false){
  const today=service(s).d
  if(s.freeDates===true)return goal
  if(goal<=today||today>='1919-06-20')return null
  let stop=goal>'1919-06-20'?'1919-06-20':goal
  const consider=d=>{if(d>today&&d<stop)stop=d}
+ if(monthly)for(const d of fixed)consider(d)
  for(const [id,d] of sequence)if(!s.historyDone?.[id]&&!s.experienced?.['history:'+id])consider(d)
  for(const [d] of chapters)if(!s.readChapters?.[d]||(episodes[d]&&!s.experienced?.['story'+d]&&!s.done?.includes('story'+d)))consider(d)
  for(let year=1915;year<=1919;year++)if(!s.birthdays?.[year])consider(year+'-01-21')

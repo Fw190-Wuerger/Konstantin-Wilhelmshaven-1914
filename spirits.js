@@ -25,9 +25,10 @@ export function tears(s,minutes=0){
 export function nap(s,delay=0){
  mornings.set(s,{good:false,start:performance.now()+delay})
 }
+const previousNight=s=>s.previousNight?.day===s.day?s.previousNight.from:s.day-1
 export function wake(s,minutes,delay=0){
  recover(s,Math.min(240,minutes/2),new Date(Date.UTC(1914,5,s.day)).toISOString().slice(0,10))
- const rough=s.dawnNight!=null && s.dawnNight===s.day-1
+ const rough=s.dawnNight!=null && s.dawnNight===previousNight(s)
  delete s.dawnNight
  if(rough)s.dawnRest=120
  mornings.set(s,{good:!rough&&minutes>=360,start:performance.now()+delay})
@@ -51,7 +52,7 @@ export function coldLine(line){
  if(/\?/.test(line))return ['Und?','然后呢？','And?']
  return ['Verstanden.','知道了。','Understood.']
 }
-export const nightIndex=s=>s.time>=1380?s.day:s.time<360?s.day-1:null
+export const nightIndex=s=>s.time>=1380?s.day:s.time<360?previousNight(s):null
 export const grumpy=s=>s.bedtime?.penalties>0&&s.bedtime.night===nightIndex(s)
 const working=new Set(['berth','ladder','boat','bow','stern','wheelhouse','chart','quarter','locker','signalBridge','telegraph','weather','engine','chain','work','clock','bell','papers','bunk','lamp','time'])
 export function stayOut(s,id){

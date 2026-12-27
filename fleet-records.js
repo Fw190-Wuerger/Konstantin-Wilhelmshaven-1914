@@ -53,6 +53,7 @@ const fleet={
   ]
  }
 }
+export const fleetDates=Object.values(fleet).flatMap(sheet=>sheet.log.map(([date])=>date)).filter(d=>d.length===10)
 export function shipRecord(name,date,zh,open=false){
  const file=fleet[name]
  if(!file||!date)return ''

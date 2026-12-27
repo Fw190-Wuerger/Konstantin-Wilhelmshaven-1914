@@ -1,4 +1,4 @@
-import {mayOffer,mark} from './intervals.js'
+import {mayOffer,mark,reserved} from './intervals.js'
 import {career} from './laufbahn.js'
 import {credit} from './dates.js'
 import {L} from './journal.js'
@@ -185,26 +185,34 @@ export function harborLife({nextPlayable,state,save,show,btn,add,close,journal,c
   add('<p class="note">Choose a season to change scenery and daylight without altering the date. Calendar season follows the in-game date.</p>')
   btn('Return to the harbour',close)
  }
+ function deferMoment(){
+  const l=data(),e=l.pending
+  if(!e)return
+  if(records.some(r=>r.id===e.id)&&l.stories[e.id]==null)(l.deferred??={})[e.id]=e.day
+  l.pending=null
+ }
  function storyRoll(now,eligible){
   const s=state(),l=data(),current=stamp(s)
   if(current<l.lastStory)l.lastStory=current-12
-  if(l.pending&&(l.pending.day!==s.day||!records.some(e=>e.id===l.pending.id)))l.pending=null
+  if(l.pending&&(l.pending.day!==s.day||!records.some(e=>e.id===l.pending.id)))deferMoment()
   if(!eligible||l.pending||now-lastRoll<12000||current-l.lastStory<12)return
   lastRoll=now
-  if(!mayOffer(s))return
+  if(!mayOffer(s)||s.inPotsdam||s.onWatch)return
   const available=records.filter(e=>e.need(s,weatherKey(),l)&&!s.done.includes('cg:'+e.id)&&l.stories[e.id]===undefined)
   if(!available.length)return
   // Clock and player position determine the available stories, not blind modal interruptions.
-  const e=available[Math.floor(random(current+Math.floor(now/12000)*17)*available.length)]
+  const deferred=available.filter(e=>l.deferred?.[e.id]<s.day).sort((a,b)=>l.deferred[a.id]-l.deferred[b.id])[0]
+  if(!deferred&&(reserved(s,'notice')||reserved(s,'visit'))&&s.time<1080)return
+  const e=deferred||available[Math.floor(random(current+s.day*17)*available.length)]
   mark(s,"moment"+s.day)
   l.pending={id:e.id,day:s.day};save()
  }
- function pending(){const l=data();if(l.pending&&l.pending.day!==state().day)l.pending=null;return l.pending?records.find(e=>e.id===l.pending.id):null}
+ function pending(){const l=data();if(l.pending&&l.pending.day!==state().day)deferMoment();return l.pending?records.find(e=>e.id===l.pending.id):null}
  function moment(){
   const e=pending(),l=data()
   if(!e){show('Harbour moments','star','<p>No new moment right now. Walk, visit the café or spend time on deck. The weather, hour and acquaintances will change what happens.</p>');btn('Back to journal',journal);return}
   show('Harbour moment','star','<h3>'+e.title+'</h3><p>'+e.text+'</p>')
-  const finishStory=()=>{l.stories[e.id]=state().day;l.pending=null;l.lastStory=stamp(state());save()}
+  const finishStory=()=>{l.stories[e.id]=state().day;if(l.deferred)delete l.deferred[e.id];l.pending=null;l.lastStory=stamp(state());save()}
   btn(e.action,()=>{finishStory();adjust(e.m,e.e,0,e.t);scene(e.id,close)}).classList.add('hot')
   btn('Let the moment pass',()=>{finishStory();close()});btn('Decide later',close)
  }
@@ -215,5 +223,5 @@ export function harborLife({nextPlayable,state,save,show,btn,add,close,journal,c
   storyRoll(now,eligible)
   return weather()
  }
- return {data,weather,weatherKey,seasonKey,darkness,ledger,tickPay,relationship,relationLine,relations,economy,errandList,atPoint,forecast,update,pending,moment}
+ return {deferMoment,data,weather,weatherKey,seasonKey,darkness,ledger,tickPay,relationship,relationLine,relations,economy,errandList,atPoint,forecast,update,pending,moment}
 }

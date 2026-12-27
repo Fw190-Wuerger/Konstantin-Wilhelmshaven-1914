@@ -7,7 +7,7 @@ import {pantry,ingredientName} from './pantry.js'
 import {privateThought} from './reflection.js'
 import {lived,recall,recover,grant,skipRest} from './feelings.js'
 import {placeArt,development,latestRelease} from './paper.js'
-import {mountClock,nextPlayable,rollDay,landing,nextMonth,nextDate} from "./almanac.js"
+import {mountClock,opportunity,nextPlayable,rollDay,landing,nextMonth,nextDate} from "./almanac.js"
 import {personal,closeDay,observe,ambient,idleFrame,labelBubble,bubble,sweet} from './personal.js'
 import {birthdayItems as datedItems} from './insignia.js'
 import {markAction,symbolFor} from './interaction-art.js'
@@ -178,6 +178,7 @@ function tomorrow(exact){
  closeDay(S,life.weatherKey())
  archiveDay(S)
  const prior=service(S),oldDay=S.day
+ life.deferMoment()
  rollDay(S,exact)
  switchSleep(S,prior,service(S),oldDay)
  if(from===service(S).d)return
@@ -543,6 +544,7 @@ function changeCalendar(date,minute,monthly=false){
   S.time=target.endsWith('-01-21')&&!S.birthdays?.[target.slice(0,4)]?540:target==='1917-05-01'?1090:target===date?(minute??S.time):840
   const prior=service(S),oldDay=S.day
   delete S.previousNight
+  life.deferMoment()
   jumpWorldDate(S,target)
   switchSleep(S,prior,service(S),oldDay)
   skipRest(S,from,target,oldTime,S.time)
@@ -1184,7 +1186,7 @@ function stopFor(id,t){
 }
 const roam=rovingOfficers({stopFor,day:()=>S.day,people:[get('officer'),get('captain'),get('hagedorn')],anchors,nav,time:()=>S.time,ashore:id=>shoreGuest(S,id),forced:id=>!!service(S).voyage||id==='officer'&&!S.visits.includes('officer'),ship:()=>posting(S)})
 companions=walkingCompanion({state:()=>S,get,nav,open,tracked:roam.tracked,onRelease:roam.release,save,create:p=>G.add(p.id,p.x,p.z)})
-import {interval} from './intervals.js'
+import {interval,deliver} from './intervals.js'
 let nextNote=0
 const friends=shoreLife({adjust,june:conversationsPlus.june,topics:p=>conversationsPlus.topics(p),respond:(p,k)=>conversationsPlus.respond(p,k),outing:(p,id)=>{companions.attach(p.id,'follow');go(get(id))},state:()=>S,get,show,add,btn,close,save,faces,go,personName,relation,chooseCompany:companionChoices,coffee:inviteCoffee,street,life,change:changeCalendar,sync:()=>syncWorld(true),roam,interact,clock,request:requestCompany})
 companions.restore()
@@ -1335,6 +1337,11 @@ function syncWorld(force=false){
   dayCard(day,q.d)
   day.getAnimations?.().forEach(a=>a.cancel())
   day.animate([{opacity:0,transform:'translate(-50%,-9px)'},{opacity:1,transform:'translate(-50%,0)',offset:.14},{opacity:1,offset:.78},{opacity:0}],{duration:3600})
+ }
+ S.dailyOpportunity={...opportunity(S),month:q.d.slice(0,7)}
+ if(!before||before.d<q.d){
+  const arrival=deliver(S)
+  if(arrival){log(arrival);toast(arrival)}
  }
  datedGifts(S,q.d,datedItems)
  historyBook.schedule(before?.d)

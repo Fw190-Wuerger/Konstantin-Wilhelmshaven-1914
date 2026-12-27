@@ -2,10 +2,14 @@ import {service} from './service.js'
 import {tr,L} from './journal.js'
 // Ordinary incidental details share a calendar ledger. No replay of missed days.
 // Stable per game date, so polling, reopening and loading cannot reroll.
+export function reserved(s,kind){
+ const slot=s.dailyOpportunity
+ return slot?.day===s.day&&(!kind||slot.kind===kind)
+}
 export function mayOffer(s){
  let x=Math.imul(s.day,0x9e3779b1)
  x=Math.imul(x^(x>>>16),0x85ebca6b)
- if((x>>>16)%6!==0||s.life?.pending?.day===s.day||due(s))return false
+ if((s.dailyOpportunity?.month===service(s).d.slice(0,7)?!reserved(s):(x>>>16)%6!==0)||s.life?.pending?.day===s.day||due(s))return false
  const recent=d=>Number.isFinite(d)&&Math.abs(s.day-d)<6
  return !recent(s.lastHail)&&!Object.values(s.incidents||{}).some(recent)&&
   !Object.values(s.life?.stories||{}).some(recent)
@@ -47,8 +51,18 @@ const notes=[
  ['练习用的电报稿已装订成册，放在无线电室。|Practice signals have been bound and filed in the wireless room.',s=>service(s).role.includes('Wireless')&&s.time>870],
  ['今晚更换海图桌的灯泡，旧灯泡交还电工。|Chart table lamp to be changed tonight. Return the old bulb to the electrician.',s=>s.time>=1050]
 ]
+// A player opening the bulletin can read a quiet work note without another pop-up.
+export function bulletinNote(s,w){
+ const existing=noticeToday(s)
+ if(existing||!s.ship||s.inPotsdam||s.onWatch||!service(s).hull||service(s).d>='1918-11-03'||s.time<470||s.time>1200||due(s))return existing
+ if(reserved(s)||s.day%3!==0||s.life?.pending?.day===s.day||[...Object.values(s.incidents||{}),...Object.values(s.readBulletins||{})].some(day=>Math.abs(day-s.day)<6))return ''
+ const pool=notes.map((_,i)=>i).filter(i=>s.incidents?.['notice'+i]==null&&s.readBulletins?.[i]==null&&notes[i][1](s,w))
+ if(!pool.length)return ''
+ ;(s.readBulletins??={})[pool[Math.floor(s.day/7)%pool.length]]=s.day
+ return noticeToday(s)
+}
 export function noticeToday(s){
- const index=notes.findIndex((_,i)=>s.incidents?.['notice'+i]===s.day)
+ const index=notes.findIndex((_,i)=>s.incidents?.['notice'+i]===s.day||s.readBulletins?.[i]===s.day)
  return index<0?'':tr(notes[index][0])
 }
 export const post=[
@@ -61,9 +75,23 @@ export const post=[
  ['captain','莫里茨·冯·埃吉迪|Moritz von Egidy','今早经过码头，有人用左手写值更记录。字也很小。我想起了你。|At the quay this morning I saw a man writing up the watch with his left hand. Tiny script, too. I thought of you.'],
  ['hagedorn','马克斯·哈格多恩|Max Hagedorn','上次说的那本书终于找到了。别急着回信。我先把最后一章读完。|I finally found that book we discussed. No hurry to reply. Let me finish the last chapter first.']
 ]
+// Deliver each eligible letter once, even if the player stays ashore.
+// Forward only, no delivery backlog after a date jump.
+export function deliver(s){
+ const q=service(s),sent=s.incidents||{}
+ if(q.voyage||q.d>='1918-11-03'||!reserved(s,'mail')||!mayOffer(s))return
+ const options=post.map(([id],i)=>({id,i})).filter(({id,i})=>{
+  const r=s.life?.relations?.[id]
+  return r?.familiar>=20&&(r.firstDay??0)<=s.day&&q.d>=(id==='officer'?'1915-08-01':'1914-08-01')&&!q[id]&&sent['post'+i]==null&&(i!==3||+q.d.slice(5,7)>9)
+ })
+ const letter=options.find(x=>x.id==='officer')||options.find(x=>x.i===3)||options[0]
+ if(!letter)return
+ mark(s,'post'+letter.i)
+ return tr(post[letter.i][1])+L(' · 来信',' · Letter')
+}
 export function interval(s,w){
  const {d,hull}=service(s)
- if(!s.ship||!hull||d>='1918-11-03'||s.onWatch||s.time<470||s.time>1200||s.life?.pending?.day===s.day&&s.life?.lastStory>=s.day*1440||s.lastHail===s.day||due(s)||!mayOffer(s)||((Math.imul(s.day,2654435761)>>>16)%7!==2))return
+ if(s.inPotsdam||!s.ship||!hull||d>='1918-11-03'||s.onWatch||s.time<470||s.time>1200||s.life?.pending?.day===s.day&&s.life?.lastStory>=s.day*1440||s.lastHail===s.day||due(s)||!mayOffer(s))return
  const sent=s.incidents||{}
  if(sent.care2!=null&&s.day>sent.care2&&s.day-sent.care2<60&&s.impressions?.[s.day]?.read&&sent.bookAgain==null){
   mark(s,'bookAgain')
@@ -71,11 +99,16 @@ export function interval(s,w){
   s.impressions[s.day].detail=text
   return text
  }
- if(s.day%3===0&&!service(s).voyage){
+ if(reserved(s)){
+  const mail=deliver(s)
+  if(mail)return mail
+  if(!reserved(s,'notice'))return
+ }else if((Math.imul(s.day,2654435761)>>>16)%7!==2)return
+ if(!reserved(s)&&s.day%3===0&&!service(s).voyage){
   const i=post.findIndex(([id],i)=>s.life?.relations?.[id]?.familiar>=20&&(s.life.relations[id].firstDay??0)<=s.day&&d>=(id==='officer'?'1915-08-01':'1914-08-01')&&!service(s)[id]&&sent['post'+i]==null&&(id!=='officer'||d<'1918-11-05')&&(i!==3||+d.slice(5,7)>9))
   if(i>=0){mark(s,'post'+i);return tr(post[i][1])+L(' · 来信',' · Letter')}
  }
- const options=notes.map((n,i)=>i).filter(i=>notes[i][1](s,w)&&sent['notice'+i]==null)
+ const options=notes.map((n,i)=>i).filter(i=>notes[i][1](s,w)&&sent['notice'+i]==null&&s.readBulletins?.[i]==null)
  if(!options.length)return
  const i=options[Math.floor(s.day/7)%options.length]
  mark(s,'notice'+i)

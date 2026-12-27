@@ -22,6 +22,7 @@ shelves.forEach(([title,row],i)=>row.split(' ').forEach((word,j)=>{
  const [,key,zh]=word.match(/^([A-Za-z]+)(.+)$/)
  stock[key]={zh,i,j,title,price:[3,5,4,3,12,2][i]+j%3}
 }))
+export const ingredientKeys=Object.keys(stock)
 const raw=k=>'Kitchen · '+k
 const label=k=>L(stock[k].zh,k)
 const methods=['炖煮|Stew','煎制|Pan-fry','烘焙|Bake','拌制|Toss','冲调|Brew','熬果酱|Preserve']

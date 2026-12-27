@@ -73,7 +73,7 @@ const variants=[
  ['Dazu fällt mir im Augenblick wenig ein. Was meinen Sie selbst?','Nothing comes to mind just now. What do you think?']]
 const topicKeys=Object.keys(topics)
 const asLine=([de,en])=>{const t='“'+(familiarZh[en]?L(familiarZh[en],en):en)+'”';linesDE[t]='„'+de+'“';return t}
-import {gesture,due,mayOffer,mark} from './intervals.js'
+import {gesture,due,mayOffer,mark,reserved} from './intervals.js'
 export function shoreLife(api){
  function pick(key,list){
   const history=state().recentSpeech??={},last=history[key]||[]
@@ -267,7 +267,7 @@ export function shoreLife(api){
   if(!caller){
    const special=/01-21$|12-2[45]$/.test(service(s).d)
    const priority=due(s)&&s.time>=540&&s.time<1170&&!get('officer')?.hidden&&get('officer')?.deck===!!s.ship
-   if(!priority&&!special&&(!mayOffer(s)||(Math.imul(s.day,2246822519)>>>16)%3!==1))return
+   if(!priority&&!special&&(!mayOffer(s)||(!reserved(s,'visit')&&(Math.imul(s.day,2246822519)>>>16)%3!==1)))return
    elapsed+=dt;if(elapsed<(priority?4:(special&&s.lastHail!==s.day?7:next)))return
    if((s.lastHail===s.day||s.incidents?.['hail'+s.day]!=null)&&!priority)return
    const choices=officerIDs.map(get).filter(p=>!p.hidden&&p.deck===!!s.ship&&known(p.id)&&available(s,p.id))

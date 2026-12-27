@@ -43,6 +43,7 @@ const records={
  ['1918-11-11','担任舰队航空兵指挥官直至停战。','Held the fleet aviation command through the armistice.']
  ]
 }
+export const officerDates=Object.values(records).flatMap(list=>list.map(([date,,,gate])=>gate||date)).filter(d=>d.length===10)
 export function career(id,date,zh){
  const entries=records[id].filter(([d,,,gate])=>d==='战前'||(gate||d)<=date)
  return '<section class="serviceRoll noTranslate"><small>DIENSTLAUFBAHN　·　'+date.slice(0,7)+'</small>'+entries.map(([d,a,b])=>'<div><time>'+(d==='战前'&&!zh?'Pre-war':d)+'</time><span>'+(zh?a:b)+'</span></div>').join('')+

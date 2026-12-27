@@ -1,3 +1,6 @@
+import {fleetDates} from './fleet-records.js'
+import {officerDates} from './laufbahn.js'
+import {promotedOn} from './wire-rank.js'
 import {weatherAt} from './life.js'
 import {visitOffset,printedDay} from './service.js'
 import {dayFromDate,worldLast,nextWorldDay} from './profile.js'
@@ -27,7 +30,7 @@ for(let y=1914;y<=1919;y++){
  if(y>=1918)fixed.add(y+'-11-05')
 }
 // Schedule existing opportunities, never grant their outcome or roll extra events.
-for(const d of Object.keys(episodes))fixed.add(d)
+for(const d of [promotedOn,...fleetDates,...officerDates,...Object.keys(episodes)])fixed.add(d)
 for(const [,end] of jobs)fixed.add(worldDate({day:dayFromDate(end)+1}))
 fixed.add('1918-11-12')
 for(const [id,ranges] of Object.entries(windows))for(const [a,b] of ranges){
@@ -47,12 +50,40 @@ function gardenDates(s){
  return dates
 }
 const quota={
- 1914:[0,0,0,0,0,6,7,7,5,5,5,7],
+ 1914:[0,0,0,0,0,6,6,6,5,5,5,9],
  1915:[8,5,5,5,5,5,5,6,7,6,5,6],
  1916:[5,7,6,6,9,8,5,7,6,6,7,6],
  1917:[5,5,6,5,6,6,5,4,5,6,5,7],
  1918:[5,6,6,5,5,5,5,5,5,5,8,7],
  1919:[5,5,5,5,5,5]
+}
+// Give the same date to normal play, forecasts and month travel.
+// An opportunity is never a completed interaction.
+export function opportunity(s){
+ const [year,m]=worldDate(s).split('-').map(Number)
+ const start=dayFromDate(iso(new Date(Date.UTC(year,m-1,1))))
+ const n=(year-1914)*12+m-6
+ const candidates=[]
+ for(let day=start+3;day<=start+24;day++){
+  const q=service({day})
+  if(q.d>=worldLast||printedDay(q.d)||sequence.some(r=>r[1]===q.d))continue
+  candidates.push(day)
+ }
+ const kind=n%4===0?'mail':['moment','visit','notice'][(n+Math.floor(n/4))%3]
+ const options=candidates.filter(day=>{
+  const q=service({day})
+  if(kind==='mail')return !q.voyage
+  if(kind==='notice')return q.hull
+  return true
+ })
+ const pool=options.length?options:candidates
+ const winter=m===12||m<=2
+ const snow=winter?pool.filter(day=>!service({day}).voyage&&[540,720,900].some(t=>weatherAt(day,t)==='snow')):[]
+ const preferred=snow.length&&kind==='moment'?snow:pool
+ const protectedDays=preferred.filter(day=>fixed.has(worldDate({day})))
+ const pick=protectedDays.length?protectedDays:preferred
+ const day=pick[(((s.calendarSeed??0)^Math.imul(n+1,2654435761))>>>0)%pick.length]
+ return {day,kind}
 }
 export function monthDays(s,protectedOnly=false){
  const [year,m]=worldDate(s).split('-').map(Number)
@@ -60,6 +91,8 @@ export function monthDays(s,protectedOnly=false){
  const end=Math.min(start+new Date(Date.UTC(year,m,0)).getUTCDate()-1,dayFromDate(worldLast))
  const days=Array.from({length:end-start+1},(_,i)=>start+i)
  const keep=new Set(days.filter(day=>day===start||fixed.has(worldDate({day}))))
+ const slot=opportunity(s)
+ if(slot.day)keep.add(slot.day)
  let seed=(s.calendarSeed??0)^Math.imul(start,2654435761)
  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
  // Keep one actual seasonal opportunity without forcing the weather.
@@ -69,7 +102,11 @@ export function monthDays(s,protectedOnly=false){
   if(open.length)keep.add(open[Math.floor(noise()*open.length)])
  }
  if(m===12||m<=2)reserve(day=>!service({day}).voyage&&[540,720,900].some(t=>weatherAt(day,t)==='snow'))
- if(year===1919||year===1918&&m===12)reserve(day=>service({day}).voyage?.[2]==='Scapa Flow'&&[0,3].includes(new Date(Date.UTC(1914,5,day)).getUTCDay()))
+ if(year===1919||year===1918&&m===12)reserve(day=>{
+  if(service({day}).voyage?.[2]!=='Scapa Flow'||![0,3].includes(new Date(Date.UTC(1914,5,day)).getUTCDay()))return false
+  // Visit each week of the five-programme rotation at least once.
+  return year!==1919||m>5||(m+Math.floor((day-1)/7))%5===m-1
+ })
  // Preserve a chance to visit during short leave windows.
  for(const [a,b] of Object.values(windows).flat()){
   const lo=dayFromDate(a),hi=dayFromDate(b)

@@ -136,4 +136,5 @@ export const releases=[
 [120,"2026-12-26",["I","调整日常节奏，让航行、节庆和普通生活衔接得更自然。","Refined the pace of daily life around voyages and holidays."]],
 [121,"2026-12-26",["C","日常日历以年月为主，重要日子保留完整日期。","Everyday views emphasize the month and year, with full dates on significant days."]],
 [122,"2026-12-26",["I","推进日期时保留重要日子和自然变化，延续近期生活记忆。","Preserved significant dates, seasonal changes and recent memories across calendar advances."],["F","修正跨夜天气预报与实际天气不一致的问题。","Aligned overnight forecasts with the next playable morning."]],
+[123,"2026-12-26",["I","完善航海日历与舰历、到访、通信、季节活动及节目安排的衔接。","Aligned calendar progression with service records, visits, correspondence, seasonal activities and performances."],["F","暂缓的港口片段可以在合适的环境下再次遇到。","Deferred harbour moments can return under suitable conditions."]],
 ]

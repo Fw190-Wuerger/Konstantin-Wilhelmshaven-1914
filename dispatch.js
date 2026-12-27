@@ -1,5 +1,5 @@
 import {printedDay} from './service.js'
-import {noticeToday} from './intervals.js'
+import {bulletinNote} from './intervals.js'
 import {service} from './service.js'
 import {uprising,shuttered} from './harbour81.js'
 import {todayProduce} from './pantry.js'
@@ -94,7 +94,7 @@ export function bulletin(s,w,api){
   el('div',thoughts,ideas[0])
   if(ideas.length>1)el('span',thoughts,ideas.slice(1).join(' '))
  }else el('div',thoughts,s.onWatch?L('还在值更。','On watch.'):L('嗯，今天这样就很好。','I liked that.'))
- const note=noticeToday(s)
+ const note=bulletinNote(s,w?.key??w)
  if(note&&!s.inPotsdam)el('p',root,q.ship+' · '+note)
  const travel=id=>{if(!s.inPotsdam&&get(id)&&!get(id).hidden)walk(id)}
  for(const r of leads(s,w))row(r.mark,r.title,r.detail,()=>travel(r.id))

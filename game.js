@@ -7,7 +7,7 @@ import {pantry,ingredientName} from './pantry.js'
 import {privateThought} from './reflection.js'
 import {lived,recall,recover,grant,skipRest} from './feelings.js'
 import {placeArt,development,latestRelease} from './paper.js'
-import {mountClock,rollDay,landing,nextMonth,nextDate} from "./almanac.js"
+import {mountClock,nextPlayable,rollDay,landing,nextMonth,nextDate} from "./almanac.js"
 import {personal,closeDay,observe,ambient,idleFrame,labelBubble,bubble,sweet} from './personal.js'
 import {birthdayItems as datedItems} from './insignia.js'
 import {markAction,symbolFor} from './interaction-art.js'
@@ -451,7 +451,7 @@ const nights=bedtime({
  cabinRoom.plan('bunk')
 }})
 const fest=occasions({backPage,inMess:()=>messRoom.active,show,add,btn,state:()=>S,faces,save,close,toast,celebrate:()=>messRoom.celebrate()})
-life=harborLife({state:()=>S,save:()=>{save();hud()},show,btn,add,close,journal,clock,money,adjust,toast,scene:cg.play,go,get,log,invitations:()=>friends.invitations()})
+life=harborLife({nextPlayable,state:()=>S,save:()=>{save();hud()},show,btn,add,close,journal,clock,money,adjust,toast,scene:cg.play,go,get,log,invitations:()=>friends.invitations()})
 $('weatherToggle').onclick=()=>time('weather');$('cashToggle').onclick=life.economy;$('momentButton').onclick=life.moment
 function openWardrobe(back=close){
  wardrobe({show,add,btn,adjust,state:()=>S,back,portrait:full,
@@ -534,7 +534,7 @@ const tasks=[
 function dossier(){profile({state:()=>S,show,add,btn,save,close,back:trail.length?backPage:stats,portrait:()=>bustPortrait(expression(S)?.name||'Calm',expression(S)?.v,'still','hero',worn),changeDate:date=>{if(!jumpDate(S,date))return false;save();return true}})}
 function changeCalendar(date,minute,monthly=false){
  if(!jumpWorldDate({day:S.day},date))return false
- const from=service(S).d,oldTime=S.time,target=landing(S,date,monthly)
+ const from=service(S).d,oldTime=S.time,target=landing(monthly&&S.freeDates?{...S,freeDates:false}:S,date,monthly)
  if(!target)return false
  close()
  if(target!==from){
@@ -1429,7 +1429,7 @@ function time(page='clock'){
  }
  btn(L('次日清晨','Next morning'),()=>increment(false),'08:00',!allowed)
  btn('Next afternoon',()=>increment(true),'14:00',!allowed)
- const month=nextMonth(S),goal=month>worldLast?worldLast:month,stop=landing(S,goal,true)
+ const month=nextMonth(S),goal=month>worldLast?worldLast:month,stop=landing(S.freeDates?{...S,freeDates:false}:S,goal,true)
  btn(L('推进至下月','Next month'),()=>changeCalendar(goal,480,true),'',!stop||stop<=today).classList.add('hot')
  if(service(S).voyage)btn('Passage options',passage,service(S).voyage[2])
  toggleTravel(()=>time('progress'))

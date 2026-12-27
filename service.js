@@ -82,6 +82,10 @@ export const eligible=(s,id)=>{
  return !q[id]&&!q.voyage&&q.port==='Wilhelmshaven'&&s.visits?.includes(id)&&!!windows[id]?.some(([a,b])=>q.d>=a&&q.d<=b)
 }
 // Select a quiet visiting day inside existing leave windows, without modifying invitations.
+export function visitOffset(id,a,b){
+ const span=1+(Date.parse(b)-Date.parse(a))/86400000
+ return Math.floor(span*(id==='captain'?.74:.27))
+}
 export function passingGuest(s){
  const q=service(s)
  if(q.voyage||q.port!=='Wilhelmshaven')return
@@ -90,8 +94,7 @@ export function passingGuest(s){
   if(!(r?.trust>0)||(r.firstDay??-Infinity)>s.day||!eligible(s,id))continue
   const [a,b]=windows[id].find(([a,b])=>q.d>=a&&q.d<=b)
   const offset=(Date.parse(q.d)-Date.parse(a))/86400000
-  const span=1+(Date.parse(b)-Date.parse(a))/86400000
-  if(offset===Math.floor(span*(id==='captain'?.74:.27)))return id
+  if(offset===visitOffset(id,a,b))return id
  }
 }
 export function shoreGuest(s,id){

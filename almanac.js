@@ -1,4 +1,5 @@
-import {printedDay} from './service.js'
+import {weatherAt} from './life.js'
+import {visitOffset,printedDay} from './service.js'
 import {dayFromDate,worldLast,nextWorldDay} from './profile.js'
 import {service,chapters,passages,windows,worldDate} from './service.js'
 import {L} from './journal.js'
@@ -25,6 +26,26 @@ for(let y=1914;y<=1919;y++){
  for(const md of ['01-01','01-21','12-24','12-25','12-31'])fixed.add(y+'-'+md)
  if(y>=1918)fixed.add(y+'-11-05')
 }
+// Schedule existing opportunities, never grant their outcome or roll extra events.
+for(const d of Object.keys(episodes))fixed.add(d)
+for(const [,end] of jobs)fixed.add(worldDate({day:dayFromDate(end)+1}))
+fixed.add('1918-11-12')
+for(const [id,ranges] of Object.entries(windows))for(const [a,b] of ranges){
+ const day=dayFromDate(a)+visitOffset(id,a,b)
+ const q=service({day})
+ if(!q.voyage&&!q[id]&&q.port==='Wilhelmshaven')fixed.add(q.d)
+}
+function gardenDates(s){
+ const dates=new Set()
+ for(const planted of Object.values(s.homeVilla?.planted||{})){
+  if(!Number.isInteger(planted))continue
+  for(const age of [2,5,12]){
+   const day=planted+age,d=worldDate({day}),m=+d.slice(5,7)
+   if(m>=4&&m<=10&&d<=worldLast)dates.add(day)
+  }
+ }
+ return dates
+}
 const quota={
  1914:[0,0,0,0,0,6,7,7,5,5,5,7],
  1915:[8,5,5,5,5,5,5,6,7,6,5,6],
@@ -33,7 +54,7 @@ const quota={
  1918:[5,6,6,5,5,5,5,5,5,5,8,7],
  1919:[5,5,5,5,5,5]
 }
-export function monthDays(s){
+export function monthDays(s,protectedOnly=false){
  const [year,m]=worldDate(s).split('-').map(Number)
  const start=dayFromDate(iso(new Date(Date.UTC(year,m-1,1))))
  const end=Math.min(start+new Date(Date.UTC(year,m,0)).getUTCDate()-1,dayFromDate(worldLast))
@@ -41,13 +62,23 @@ export function monthDays(s){
  const keep=new Set(days.filter(day=>day===start||fixed.has(worldDate({day}))))
  let seed=(s.calendarSeed??0)^Math.imul(start,2654435761)
  const noise=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
+ // Keep one actual seasonal opportunity without forcing the weather.
+ const reserve=test=>{
+  if([...keep].some(test))return
+  const open=days.filter(test)
+  if(open.length)keep.add(open[Math.floor(noise()*open.length)])
+ }
+ if(m===12||m<=2)reserve(day=>!service({day}).voyage&&[540,720,900].some(t=>weatherAt(day,t)==='snow'))
+ if(year===1919||year===1918&&m===12)reserve(day=>service({day}).voyage?.[2]==='Scapa Flow'&&[0,3].includes(new Date(Date.UTC(1914,5,day)).getUTCDay()))
  // Preserve a chance to visit during short leave windows.
  for(const [a,b] of Object.values(windows).flat()){
   const lo=dayFromDate(a),hi=dayFromDate(b)
-  if(lo<start||hi>end||[...keep].some(d=>d>=lo&&d<=hi))continue
+  if(lo<start||hi>end||[...keep].some(d=>d>=lo&&d<=hi&&!service({day:d}).voyage))continue
   const open=days.filter(day=>day>=lo&&day<=hi&&!service({day}).voyage)
   if(open.length)keep.add(open[Math.floor(noise()*open.length)])
  }
+ if(protectedOnly)return [...new Set([...keep,...gardenDates(s)])].filter(d=>d>=start&&d<=end).sort((a,b)=>a-b)
+ const reserved=new Set(keep)
  while(keep.size<Math.min(quota[year][m-1],days.length)){
   let best,score=-1
   for(const d of days){
@@ -58,11 +89,22 @@ export function monthDays(s){
   }
   keep.add(best)
  }
+ // Move only flexible dates after planting. Never replace an earlier day or a protected one.
+ const garden=gardenDates(s)
+ for(const target of [...garden].sort((a,b)=>a-b)){
+  if(target<start||target>end||keep.has(target))continue
+  const spare=[...keep].filter(d=>d>=target&&!reserved.has(d)&&!garden.has(d)).sort((a,b)=>a-b)[0]
+  if(spare!=null)keep.delete(spare)
+  keep.add(target)
+ }
  return [...keep].sort((a,b)=>a-b)
+}
+export function nextPlayable(s){
+ return Math.min(dayFromDate(worldLast),monthDays(s).find(d=>d>s.day)??dayFromDate(nextMonth(s)))
 }
 export function rollDay(s,exact=false){
  const old=s.day
- const next=exact?old+1:monthDays(s).find(d=>d>old)??dayFromDate(nextMonth(s))
+ const next=exact?old+1:nextPlayable(s)
  do{nextWorldDay(s)}while(s.day<next&&s.day<dayFromDate(worldLast))
  delete s.previousNight
  if(s.day>old+1)s.previousNight={day:s.day,from:old}
@@ -73,14 +115,9 @@ export function landing(s,goal,monthly=false){
  if(s.freeDates===true)return goal
  if(goal<=today||today>='1919-06-20')return null
  let stop=goal>'1919-06-20'?'1919-06-20':goal
- const consider=d=>{if(d>today&&d<stop)stop=d}
- for(const d of fixed)if(monthly||printedDay(d))consider(d)
- for(const [id,d] of sequence)if(!s.historyDone?.[id]&&!s.experienced?.['history:'+id])consider(d)
- for(const [d] of chapters)if(!s.readChapters?.[d]||(episodes[d]&&!s.experienced?.['story'+d]&&!s.done?.includes('story'+d)))consider(d)
- for(let year=1915;year<=1919;year++)if(!s.birthdays?.[year])consider(year+'-01-21')
- for(const [d] of jobs)consider(d)
- for(const d of ['1916-05-31','1916-08-18','1917-10-12','1918-11-03'])consider(d)
- return stop
+ const first=monthDays(s,true).find(d=>d>s.day)
+ const bound=first?worldDate({day:first}):nextMonth(s)
+ return bound<stop?bound:stop
 }
 const rays=(n,r,y,length,bold=1)=>Array.from({length:n},(_,i)=>'<path stroke-width="'+(i%5===0?bold:1)+'" transform="rotate('+i*360/n+' '+r+' '+r+')" d="M'+r+' '+y+'v'+(i%5===0?length+1:length)+'"/>').join('')
 const watch='<canvas class="pocketPixel" aria-hidden="true" width="41" height="47"></canvas>'

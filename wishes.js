@@ -30,7 +30,7 @@ export function wishList(s,w,season){
  if(s.onWatch||s.fineDays?.[s.day])return []
  const q=service(s),land=!q.voyage&&!s.inPotsdam,shops=land&&!uprising(q.d)
  const deck=q.hull&&!s.inPotsdam,wet=['mist','wind','snow','rain'].includes(w)
- const a=s.impressions?.[s.day]||{},recent=r=>r&&r.day<=s.day&&r.day>=s.day-1
+ const a=s.impressions?.[s.day]||{},recent=r=>r&&r.day<=s.day&&(r.day>=s.day-1||s.previousNight?.day===s.day&&s.previousNight.from===r.day)
  const orca=deck&&q.d>='1915-01-21'&&s.bag?.['Plush orca']&&s.hand!=='orca'
  const read=s.lastOwnedBook&&s.bag?.[s.lastOwnedBook]&&!a.read
  const quiet=s.mood<35||s.cryMinutes>0||s.griefMinutes>0||subdued(s)||afterDawn(s)

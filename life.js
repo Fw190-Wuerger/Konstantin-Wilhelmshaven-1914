@@ -41,11 +41,22 @@ const records=[
  {id:'windCap',title:'A sudden gust',need:(s,w)=>!s.coffee&&w==='wind',text:'A fresh gust lifts the loose curls at his nape. He catches his cap.',action:'Set the cap right',m:3,e:0,t:3}
 ]
 export {conditions,records}
-export function harborLife({state,save,show,btn,add,close,journal,clock,money,adjust,toast,scene,go,get,log,invitations}){
+export function harborLife({nextPlayable,state,save,show,btn,add,close,journal,clock,money,adjust,toast,scene,go,get,log,invitations}){
  let lastWeather='',lastRoll=0
  const data=()=>lifeState(state())
  const seasonKey=()=>{const l=data();return seasons[l.season]?l.season:seasonAt(state().day)}
- const weatherKey=()=>{let d=data(),s=state();const date=service(s).d;if(date>='1918-11-03'&&date<'1918-12-01')return 'rain';if(d.weather==='auto'&&!s.ship){if(date<'1914-08-01')return 'clear';if(date.startsWith('1916-06'))return 'overcast';if(date.startsWith('1918-11'))return 'rain'}return d.weather==='auto'?weatherAt(s.day,s.time,seasonKey()):d.weather}
+ function conditionAt(day,time){
+  const l=data(),date=service({day}).d
+  if(date>='1918-11-03'&&date<'1918-12-01')return 'rain'
+  if(l.weather!=='auto')return l.weather
+  if(!state().ship){
+   if(date<'1914-08-01')return 'clear'
+   if(date.startsWith('1916-06'))return 'overcast'
+   if(date.startsWith('1918-11'))return 'rain'
+  }
+  return weatherAt(day,time,seasons[l.season]?l.season:seasonAt(day))
+ }
+ const weatherKey=()=>conditionAt(state().day,state().time)
  const weather=()=>{let key=weatherKey(),w=conditions[key],season=seasonKey();return {...w,date:service(state()).d,minute:state().time,season,key,temp:key==='snow'?(state().time<360||state().time>=1200?-2:0):w.temp+seasons[season].temp-(state().time<360||state().time>=1200?3:0)}}
  const darkness=()=>{let t=state().time,{dawn,dusk}=seasons[seasonKey()];return Math.max(0,Math.min(1,Math.max((t-dusk)/120,(dawn-t)/100)))}
  function ledger(amount,label){
@@ -164,7 +175,9 @@ export function harborLife({state,save,show,btn,add,close,journal,clock,money,ad
   const s=state(),w=weather(),l=data()
   showPanel('Harbour weather','sun','<div class="weatherReport"><small>'+seasons[w.season].name+'</small><strong>'+w.name+'</strong><b>'+w.temp+' °C</b><small>'+w.wind+' · '+(w.key==='mist'?'Poor visibility':w.key==='rain'?'Wet paving':w.key==='snow'?'Snow flurries':'Normal visibility')+'</small></div><p class="note">Weather changes in three-hour watches. These are simulated conditions, not an archival weather record.</p>')
   const row=add('<div class="forecast"></div>')
-  for(let i=1;i<=4;i++){let n=Math.floor(s.time/180)*180+i*180,d=s.day+Math.floor(n/1440),h=n%1440;const w=conditions[l.weather==='auto'?weatherAt(d,h,seasons[l.season]?l.season:seasonAt(d)):l.weather]
+  const tomorrow=nextPlayable?nextPlayable(s):s.day+1
+  for(let i=1;i<=4;i++){
+   const n=Math.floor(s.time/180)*180+i*180,d=n<1440?s.day:tomorrow,h=n%1440,w=conditions[conditionAt(d,h)]
    const e=document.createElement('div');e.innerHTML='<small>'+String(Math.floor(h/60)).padStart(2,'0')+':00</small><b>'+w.name+'</b>';row.append(e)}
   const select=add('<label class="weatherSelect">Conditions <select aria-label="Conditions"><option value="auto">Automatic weather</option>'+Object.entries(conditions).map(([k,w])=>'<option value="'+k+'">'+w.name+'</option>').join('')+'</select></label>').querySelector('select')
   select.value=l.weather;select.onchange=()=>{l.weather=select.value;save();forecast(showPanel)}

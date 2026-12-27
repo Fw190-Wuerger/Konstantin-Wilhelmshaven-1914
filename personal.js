@@ -28,7 +28,7 @@ export function personal(s,w){
  const tired=strain?.kind==="spent"&&strain.degree>=2||afterDawn(s)||s.energy<35||short&&s.energy<60,quiet=s.cryMinutes>0||s.griefMinutes>0||s.mood<35
  const echo=strain?[strain.line,...(echoes[strain.start]||[]).filter(x=>x!==strain.line).slice(0,1)]:subdued(s)?echoes[q.effect[0]]:null
  const today=s.impressions?.[s.day]||{}
- const recent=x=>x&&s.day>=x.day&&s.day-x.day<=1
+ const recent=x=>x&&s.day>=x.day&&(s.day-x.day<=1||s.previousNight?.day===s.day&&s.previousNight.from===x.day)
  const inclination=recent(s.recentMeal)&&s.recentMeal.kind==='cake'?'来杯不加糖的茶就好了。|Tea without sugar would be nice.':recent(s.recentObject)&&s.recentObject.id==='orca'?'再抱一会儿吧。|Just a little longer.':recent(s.recentItem)&&/book|Sketch/i.test(s.recentItem.a)?'想翻翻刚收好的那本。|I’d like to look through the book I put away.':!today.ate&&s.time>=700&&s.time<810?([12,1,2].includes(+q.d.slice(5,7))?'想喝一碗热汤。|I’d like a bowl of hot soup.':'有些饿了。想吃点鱼。|A little hungry. Fish would be nice.'):null
  const lines=[
  ['心情|Mood',afterDawn(s)?'眼睛还疼。现在不想说话。|My eyes still hurt. I don’t feel like talking yet.':s.cryMinutes>0?'还止不住眼泪。|Still in tears.':quiet?'今天不想说话。|I don’t feel like talking.':echo?'想独自待一会儿。|A little time alone.':s.mood>=80?'心里很轻快。|Quite content.':'还好。|All right.'],

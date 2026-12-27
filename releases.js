@@ -135,4 +135,5 @@ export const releases=[
 [119,"2026-12-26",["I","错开相邻互动标记，隐藏未解锁动作的信任门槛。","Separated overlapping interaction markers and hid the trust requirement for a locked action."],["C","降低普通偶遇和临时通知的频率，保留每日简报与特殊剧情。","Reduced incidental encounters and notices while keeping daily bulletins and special stories."],["F","避免普通事件扎堆、未回应的招呼反复出现，以及跨日后残留的招呼。","Spaced out incidental events and prevented repeated unanswered greetings and stale prompts across days."]],
 [120,"2026-12-26",["I","调整日常节奏，让航行、节庆和普通生活衔接得更自然。","Refined the pace of daily life around voyages and holidays."]],
 [121,"2026-12-26",["C","日常日历以年月为主，重要日子保留完整日期。","Everyday views emphasize the month and year, with full dates on significant days."]],
+[122,"2026-12-26",["I","推进日期时保留重要日子和自然变化，延续近期生活记忆。","Preserved significant dates, seasonal changes and recent memories across calendar advances."],["F","修正跨夜天气预报与实际天气不一致的问题。","Aligned overnight forecasts with the next playable morning."]],
 ]

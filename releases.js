@@ -134,4 +134,5 @@ export const releases=[
 [118,"2026-12-26",["A","日志与今日日程增加港口晨报和舰上简报，可查看当天去处、军官行程和康斯塔丁的想法。","Added harbour and ship bulletins to the journal and day plan, with local suggestions, officer schedules and Konstantin’s wishes."],["A","信件可回信并保留副本，邮局支持继续寄明信片。","Added replies, retained copies and further postcard mailings."],["I","让军官散步与休假安排、港口商店与季节、私人日记与日常经历相互呼应。","Linked officers’ walks to leave schedules, suggestions to seasonal stock and diary entries to daily activities."]],
 [119,"2026-12-26",["I","错开相邻互动标记，隐藏未解锁动作的信任门槛。","Separated overlapping interaction markers and hid the trust requirement for a locked action."],["C","降低普通偶遇和临时通知的频率，保留每日简报与特殊剧情。","Reduced incidental encounters and notices while keeping daily bulletins and special stories."],["F","避免普通事件扎堆、未回应的招呼反复出现，以及跨日后残留的招呼。","Spaced out incidental events and prevented repeated unanswered greetings and stale prompts across days."]],
 [120,"2026-12-26",["I","调整日常节奏，让航行、节庆和普通生活衔接得更自然。","Refined the pace of daily life around voyages and holidays."]],
+[121,"2026-12-26",["C","日常日历以年月为主，重要日子保留完整日期。","Everyday views emphasize the month and year, with full dates on significant days."]],
 ]

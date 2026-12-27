@@ -661,7 +661,7 @@ function condition(){
  if(ideas.length)lines[6][1]=ideas[0]
  const sheet=add('<section class="conditionSheet"></section>')
  const date=document.createElement('time')
- date.textContent=service(S).d+'　·　'+clock();sheet.append(date)
+ date.textContent=calendar(S)+'　·　'+clock();sheet.append(date)
  for(const [name,tag,indices] of [[L('心情与思绪','Mood and thoughts'),'heart',[0,1,5]],[L('身体与休息','Health and rest'),'moon',[2,3,4]],[L('此刻的心愿','At the moment'),'anchor',[6]]]){
   const panel=document.createElement('section'),head=document.createElement('h3'),dl=document.createElement('dl')
   const mark=document.createElement('i'),glyph=icon(tag),ink=glyph.getContext('2d')
@@ -1286,7 +1286,7 @@ function passage(){
  const q=service(S),voyage=q.voyage
  if(!voyage)return
  const [day,end,water,label]=voyage
- show(water,'anchor','<div class="serviceTitle"><small>'+q.d+' · '+clock()+'</small><h3>'+q.ship+'</h3><p>'+label+'</p></div><p>'+(end?'The gangway is in. Stay aboard or move the calendar to the next shore day.':'Shore leave is unavailable for the rest of this chapter. You can return to an earlier date.')+'</p>')
+ show(water,'anchor','<div class="serviceTitle"><small>'+calendar(S)+' · '+clock()+'</small><h3>'+q.ship+'</h3><p>'+label+'</p></div><p>'+(end?'The gangway is in. Stay aboard or move the calendar to the next shore day.':'Shore leave is unavailable for the rest of this chapter. You can return to an earlier date.')+'</p>')
  scapaLink()
  if(end||S.freeDates)btn(end?'Skip to shore':'Rewind to shore',()=>{
   if(cabinRoom.active)cabinRoom.exit()
@@ -1300,7 +1300,7 @@ function passage(){
 }
 function noShip(){
  const q=service(S)
- show(q.role,'book','<p>'+q.port+' · '+q.d+'</p><p>Konstantin has no shipboard posting during this interval.</p>')
+ show(q.role,'book','<p>'+q.port+' · '+calendar(S)+'</p><p>Konstantin has no shipboard posting during this interval.</p>')
  const d=q.d<'1916'?'1915-08-01':'1916-08-01'
  btn('Next posting',()=>changeCalendar(d),d)
  btn('Time of day',time);btn('Stay ashore',close)
@@ -1416,12 +1416,12 @@ function time(page='clock'){
   return
  }
  render()
- const today=service(S).d,next=nextDate(S),allowed=next<=worldLast&&landing(S,next)===next
- add('<p class="watchDate">'+today+'　·　'+clock()+'</p>')
+ const today=service(S).d,next=nextDate(S),allowed=next<=worldLast
+ add('<p class="watchDate">'+calendar(S)+'　·　'+clock()+'</p>')
  const increment=afternoon=>{
   if(!allowed)return
   const minute=afternoon?840:480
-  advance(1440-S.time+minute,true);S.time=minute
+  advance(1440-S.time+minute,S.freeDates===true);S.time=minute
   if(afternoon&&minute===840&&!(S.afternoons??={})[S.day]){
    S.afternoons[S.day]=true;S.energy=100;S.cash+=100;toast('A fresh afternoon · +1.00 M')
   }
@@ -1430,10 +1430,8 @@ function time(page='clock'){
  btn(L('次日清晨','Next morning'),()=>increment(false),'08:00',!allowed)
  btn('Next afternoon',()=>increment(true),'14:00',!allowed)
  const month=nextMonth(S),goal=month>worldLast?worldLast:month,stop=landing(S,goal,true)
- btn(L('推进至下月','Next month'),()=>changeCalendar(goal,480,true),stop||'—',!stop||stop<=today).classList.add('hot')
- if(stop&&stop<month&&stop!=='1919-06-20')add('<small>'+L('推进至下月前，会先在这个日期停留。','The calendar will pause here before the next month.')+'</small>')
+ btn(L('推进至下月','Next month'),()=>changeCalendar(goal,480,true),'',!stop||stop<=today).classList.add('hot')
  if(service(S).voyage)btn('Passage options',passage,service(S).voyage[2])
- add('<p class="note">'+(S.freeDates?L('可直接选择日期。未度过的日子不会补写日记。','Choose any playable date. Skipped days have no diary entries.'):L('跨月时会在途中最早的重要事件或人物剧情停下。普通推进最晚可到 1919 年 6 月 20 日。','Month advances stop at the first important event or personal story, no later than 20 June 1919.'))+'</p>')
  toggleTravel(()=>time('progress'))
  if(S.freeDates){
   const row=add('<div class="setClock calendarSet"><label>'+L('日期','Date')+' <input type="date" required min="'+worldFirst+'" max="'+worldLast+'" value="'+today+'"></label></div>')

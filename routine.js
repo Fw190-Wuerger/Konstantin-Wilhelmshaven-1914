@@ -1,3 +1,5 @@
+import {printedDay} from './service.js'
+import {L} from './journal.js'
 import {service,posting,expression} from './service.js'
 import {outfitFor,rankAt} from './wardrobe.js'
 import {dress} from './dress.js'
@@ -6,7 +8,7 @@ export function dim(t){
 }
 export function calendar(s,short=false){
  const d=new Date(Date.UTC(1914,5,s.day))
- const a=d.toLocaleString('en-GB',{timeZone:'UTC',day:'numeric',month:short?'short':'long',year:'numeric'})
+ const a=d.toLocaleString(L('zh-CN','en-GB'),{timeZone:'UTC',day:printedDay(d.toISOString().slice(0,10))?'numeric':undefined,month:short?'short':'long',year:'numeric'})
  return short?a.toUpperCase():a
 }
 export function plate(api){

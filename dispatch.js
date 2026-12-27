@@ -1,3 +1,4 @@
+import {printedDay} from './service.js'
 import {noticeToday} from './intervals.js'
 import {service} from './service.js'
 import {uprising,shuttered} from './harbour81.js'
@@ -68,7 +69,7 @@ export function bulletin(s,w,api){
  show(heading(s),'book')
  const q=service(s),date=new Date(q.d+'T12:00Z')
  const place=s.inPotsdam?'Potsdam':q.voyage?q.ship:q.port
- const day=date.toLocaleDateString(L('zh-CN','en-GB'),{dateStyle:'full',timeZone:'UTC'})
+ const day=date.toLocaleDateString(L('zh-CN','en-GB'),{year:'numeric',month:'long',day:printedDay(q.d)?'numeric':undefined,timeZone:'UTC'})
  const root=add('<section class="dispatch noTranslate"></section>')
  function el(tag,parent,txt){
   const e=document.createElement(tag);parent.append(e)

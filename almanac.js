@@ -1,3 +1,4 @@
+import {printedDay} from './service.js'
 import {dayFromDate,worldLast,nextWorldDay} from './profile.js'
 import {service,chapters,passages,windows,worldDate} from './service.js'
 import {L} from './journal.js'
@@ -24,6 +25,14 @@ for(let y=1914;y<=1919;y++){
  for(const md of ['01-01','01-21','12-24','12-25','12-31'])fixed.add(y+'-'+md)
  if(y>=1918)fixed.add(y+'-11-05')
 }
+const quota={
+ 1914:[0,0,0,0,0,6,7,7,5,5,5,7],
+ 1915:[8,5,5,5,5,5,5,6,7,6,5,6],
+ 1916:[5,7,6,6,9,8,5,7,6,6,7,6],
+ 1917:[5,5,6,5,6,6,5,4,5,6,5,7],
+ 1918:[5,6,6,5,5,5,5,5,5,5,8,7],
+ 1919:[5,5,5,5,5,5]
+}
 export function monthDays(s){
  const [year,m]=worldDate(s).split('-').map(Number)
  const start=dayFromDate(iso(new Date(Date.UTC(year,m-1,1))))
@@ -39,7 +48,7 @@ export function monthDays(s){
   const open=days.filter(day=>day>=lo&&day<=hi&&!service({day}).voyage)
   if(open.length)keep.add(open[Math.floor(noise()*open.length)])
  }
- while(keep.size<Math.min(10,days.length)){
+ while(keep.size<Math.min(quota[year][m-1],days.length)){
   let best,score=-1
   for(const d of days){
    if(keep.has(d))continue
@@ -65,7 +74,7 @@ export function landing(s,goal,monthly=false){
  if(goal<=today||today>='1919-06-20')return null
  let stop=goal>'1919-06-20'?'1919-06-20':goal
  const consider=d=>{if(d>today&&d<stop)stop=d}
- if(monthly)for(const d of fixed)consider(d)
+ for(const d of fixed)if(monthly||printedDay(d))consider(d)
  for(const [id,d] of sequence)if(!s.historyDone?.[id]&&!s.experienced?.['history:'+id])consider(d)
  for(const [d] of chapters)if(!s.readChapters?.[d]||(episodes[d]&&!s.experienced?.['story'+d]&&!s.done?.includes('story'+d)))consider(d)
  for(let year=1915;year<=1919;year++)if(!s.birthdays?.[year])consider(year+'-01-21')
@@ -132,8 +141,11 @@ export function mountClock(root){
   cached=key;drawWatch(dial,t)
   const date=new Date(d+'T00:00:00Z'),i=date.getUTCDay()
   mo.textContent='JAN FEB MÄR APR MAI JUN JUL AUG SEP OKT NOV DEZ'.split(' ')[date.getUTCMonth()]
-  day.textContent=d.slice(-2);yr.textContent=d.slice(0,4)
-  find('#date').textContent=zh?(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日 · 星期'+'日一二三四五六'[i]:date.getUTCDate()+' '+mo.textContent+' · '+'SUN MON TUE WED THU FRI SAT'.split(' ')[i]
+  const exact=printedDay(d)
+  if(exact)day.textContent=d.slice(-2)
+  else day.innerHTML='<svg width="26" height="26" style="vertical-align:middle" viewBox="0 0 26 26" fill="none" stroke="#60462e" stroke-width="2" aria-hidden="true"><circle cx="13" cy="5" r="3"/><path d="M13 8v15M7 10h12M2 18l3-3 3 3m10 0 3-3 3 3M5 15q0 6 8 8 8-2 8-8"/></svg>'
+  yr.textContent=d.slice(0,4)
+  find('#date').textContent=!exact?date.toLocaleDateString(zh?'zh-CN':'en-GB',{year:'numeric',month:'long',timeZone:'UTC'}):zh?(date.getUTCMonth()+1)+'月'+date.getUTCDate()+'日 · 星期'+'日一二三四五六'[i]:date.getUTCDate()+' '+mo.textContent+' · '+'SUN MON TUE WED THU FRI SAT'.split(' ')[i]
   find('.shipStamp').textContent=s.inPotsdam?'Potsdam':hull?ship:port
   find('#weatherToggle svg').innerHTML=skies[w.key]||(dark?skies.moon:skies.sun)
   find('.watchCard').title=L('航海日历','Naval calendar')+' · T'

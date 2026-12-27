@@ -1,3 +1,4 @@
+import {printedDay} from './service.js'
 import {L} from './journal.js'
 
 // Small ink drawings on separate scraps, printed into one banner.
@@ -64,7 +65,7 @@ export function dayCard(element,isoDate){
  const kind=mmdd==='01-21'?'birthday':mmdd==='01-01'?'year':mmdd.endsWith('-01')?'month':d.getUTCDay()===1?'week':'day'
  const [title,left,right,tint]=forms[kind]
  const str=options=>d.toLocaleDateString(L('zh-CN','en-GB'),{...options,timeZone:'UTC'})
- const date=str({year:'numeric',month:'long',day:'numeric'}),weekday=str({weekday:'long'})
+ const date=str({year:'numeric',month:'long',day:printedDay(isoDate)?'numeric':undefined}),weekday=printedDay(isoDate)?str({weekday:'long'}):['Winter','Frühling','Sommer','Herbst'][Math.floor((d.getUTCMonth()+1)%12/3)]
  element.innerHTML=`<div class="dayLeaf noTranslate">
  <svg aria-hidden="true" viewBox="0 0 440 118" fill="none" xmlns="http://www.w3.org/2000/svg">
  <path d="M49 21L385 9l8 93-332 7Z" fill="#d1b58b" stroke="#9a785a"/>

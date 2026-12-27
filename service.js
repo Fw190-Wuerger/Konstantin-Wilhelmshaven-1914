@@ -3,6 +3,11 @@ import {afterDawn,waking,low,lowFace,grumpy,sleepyTears} from './spirits.js'
 // Role dates are from the author's KLvF 1911–1944. For play, a month starts
 // on day 1. Voyages are selected training windows, not a complete ship log.
 export const worldDate=s=>new Date(Date.UTC(1914,5,s.day)).toISOString().slice(0,10)
+// Only publicly recognisable dates receive a printed day. Story flags stay private.
+export function printedDay(d){
+ return ['01-01','01-21','12-24','12-25','12-31'].includes(d.slice(5))||
+  passages.some(([start,end])=>start===d||end===d)||d==='1919-06-21'
+}
 export const passages=[
  ['1914-07-13','1914-07-28','North Sea','Summer cruise'],
  ['1915-01-23','1915-01-25','North Sea','Unavailable watch · no combat scenes'],
